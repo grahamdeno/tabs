@@ -5011,3 +5011,18 @@ test("release C decision 23: a box settles as soon as any of its first three sto
   C.checkPassed(e, { kind: "tour", tour: "t2" }, { now: 5 });
   assert.ok(e.curriculum.settled.includes("b:t2"), "a tour check settles it too");
 });
+
+test("5.22.0 plainTitle and firstArtist: a title and artist as a lyric library files them", () => {
+  assert.equal(C.plainTitle("Hey Jude (Remastered 2015)"), "Hey Jude");
+  assert.equal(C.plainTitle("Wonderwall - Remastered"), "Wonderwall");
+  assert.equal(C.plainTitle("Under Pressure - 2011 Remaster"), "Under Pressure");
+  assert.equal(C.plainTitle("Stay [Live] feat. Someone"), "Stay");
+  assert.equal(C.plainTitle("Knockin' on Heaven's Door"), "Knockin' on Heaven's Door");
+  assert.equal(C.plainTitle("Up - Down"), "Up - Down", "a plain dash in a title is kept");
+  assert.equal(C.firstArtist("Queen & David Bowie"), "Queen");
+  assert.equal(C.firstArtist("Santana feat. Rob Thomas"), "Santana");
+  assert.equal(C.firstArtist("Radiohead"), "Radiohead");
+  const bad = C.cleanSong({ id: "x", title: "T", body: "G", wordsMissing: "yes", wordsTried: -4 }), good = C.cleanSong({ id: "y", title: "U", body: "G", wordsMissing: true, wordsTried: 5 });
+  assert.equal(bad.wordsMissing, undefined); assert.equal(bad.wordsTried, undefined);
+  assert.equal(good.wordsMissing, true); assert.equal(good.wordsTried, 5);
+});
