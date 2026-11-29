@@ -3,7 +3,7 @@
 // Topics live in core/ (4.15.1); everything is re-exported here, so the rest of the app imports from core.js.
 import { addSync, handMove, bodyKey, cleanFeel, cleanSyncs, cleanTimed, feelOf, keyGap, keyOfChroma, keyParts, matchLines, mergeSyncs, parseLrc, spotTimes, syncSeconds, syncWhere, wordTimes } from "./core/recording.js";
 import { LEAD_GAP, WIDE_GAP, SECTION_RE, buildWords, chordShape, dashChords, detectPaste, guessKey, isChord, isChordLine, isTabLine, looksLikeTab, parseBlocks, parseSheet, prefersFlats, secName, transposeChord, transposeKey, wrapTab, voicingShape } from "./core/chords.js";
-import { beatsOf, chartOfSheet, chordFit, chordLine, chordName, chordWords, detectKey, harmonize, keyConfidence, keyFamily, lineHint, lineOptions, lyricStanzas, melodyNotes, cleanPlaced, chartChord, liningDue, SPOTS_V, looksGuessed, lyricsOfSheet, mergeWords, nameRepeats, numberLyrics, placedSheet, midiOfHz, notesUnder, packNotes, pickVersions, pitchShares, restyle, richName, setSungLine, sketchKey, sketchSong, splitTake, takeLines, sungLines, syllables, tempoPick, unpackNotes } from "./core/sketch.js";
+import { beatsOf, chartOfSheet, chordFit, chordLine, chordName, chordWords, detectKey, harmonize, keyConfidence, keyFamily, lineHint, lineOptions, lyricStanzas, melodyNotes, cleanPlaced, chartChord, liningDue, SPOTS_V, looksGuessed, lyricsOfSheet, mergeWords, nameRepeats, numberLyrics, placedSheet, midiOfHz, notesUnder, packNotes, pickVersions, plainTitle, firstArtist, pitchShares, restyle, richName, setSungLine, sketchKey, sketchSong, splitTake, takeLines, sungLines, syllables, tempoPick, unpackNotes } from "./core/sketch.js";
 import { PASSPORT, PRACTICE_PLAY, STREAK_GOALS, isBarre, journalGot, journalOf, journalPlay, journalPractice, journalRound, journalTime, journalTune, playBars, profileOf, streakMoment, whenYouPlay } from "./core/playing.js";
 import { DRUM_BEATS, DRUM_PARTS, DRUM_SWING, GROOVE, barHits, cleanDrums, cleanGroove, drumBeatName, drumHits, drumLevelBar, drumStyle, grooveOf, grooveText, partOf, soundOffset } from "./core/groove.js";
 import { GUITAR_SHARE, HEX_KM2, HEX_M, HOLD_DAYS, PRACTICE_MEDIAN, PRACTICE_SPREAD, VENUES, cellsOutline, claimCells, cleanTour, coarseSpot, densityAt, edgePressure, hexNeighbours, hexSpiral, lifetimePlays, localBar, percentileOf, playsForCells, rng, sceneMap, seedOf, simulateRivals, takeoverPlan, territory, tourDay, userAvg7, venueName, venueOf, zOf, cornersSettle } from "./core/turf.js";
@@ -15,7 +15,7 @@ import { BOOTH_MAX, BOOTH_PLACES, BOOTH_RATE, BOOTH_RIVALS, boothCall, boothChor
 import { ytId, cleanYt, ytAt, ytSong, ytMatches } from "./core/youtube.js";
 
 // Release version: MAJOR.MINOR.PATCH. Must match the service worker cache name.
-export const VERSION = "5.21.0";
+export const VERSION = "5.22.0";
 
 const STORAGE_KEY = "tabs-v1";
 export const DAY = 86400000;
@@ -304,6 +304,8 @@ export function cleanSong(raw) {
   if (s.backing !== undefined && s.backing !== "band") delete s.backing;
   if (s.spots !== undefined && !["placed", "guess", "mine"].includes(s.spots)) delete s.spots; /* 4.41.0: how the chords got over the words */
   if (s.spotsTried !== undefined && !(Number.isFinite(s.spotsTried) && s.spotsTried > 0)) delete s.spotsTried;
+  if (s.wordsMissing !== undefined && s.wordsMissing !== true) delete s.wordsMissing; /* 5.22.0: chords only, Louie keeps looking for the words */
+  if (s.wordsTried !== undefined && !(Number.isFinite(s.wordsTried) && s.wordsTried > 0)) delete s.wordsTried;
   if (s.spotsV !== undefined && !(Number.isInteger(s.spotsV) && s.spotsV > 0)) delete s.spotsV; /* 4.49.6: how the chords were placed (SPOTS_V) */
   delete s.playAs; /* Gig or Sheet per song (4.3.0) gave way to Full in the Gig (4.4.0) */
   delete s.tpMel; delete s.tpEar; delete s.tpHardSeen; /* trumpet came out in 4.88.0 */
@@ -1546,7 +1548,7 @@ export const axOf = px => px >= 40 ? "3" : px >= 28 ? "1" : "";
 // ---------- Re-exported topics (core/) ----------
 export { addSync, handMove, bodyKey, cleanFeel, cleanSyncs, cleanTimed, feelOf, keyGap, keyOfChroma, keyParts, matchLines, mergeSyncs, parseLrc, spotTimes, syncSeconds, syncWhere, wordTimes };
 export { buildWords, chordShape, dashChords, detectPaste, guessKey, isChord, isChordLine, looksLikeTab, parseBlocks, parseSheet, prefersFlats, transposeChord, transposeKey, wrapTab, voicingShape };
-export { beatsOf, chartOfSheet, chordFit, chordLine, chordName, chordWords, detectKey, harmonize, keyConfidence, keyFamily, lineHint, lineOptions, lyricStanzas, melodyNotes, cleanPlaced, chartChord, liningDue, SPOTS_V, looksGuessed, lyricsOfSheet, mergeWords, nameRepeats, numberLyrics, placedSheet, midiOfHz, notesUnder, packNotes, pickVersions, pitchShares, restyle, richName, setSungLine, sketchKey, sketchSong, splitTake, takeLines, sungLines, syllables, tempoPick, unpackNotes };
+export { beatsOf, chartOfSheet, chordFit, chordLine, chordName, chordWords, detectKey, harmonize, keyConfidence, keyFamily, lineHint, lineOptions, lyricStanzas, melodyNotes, cleanPlaced, chartChord, liningDue, SPOTS_V, looksGuessed, lyricsOfSheet, mergeWords, nameRepeats, numberLyrics, placedSheet, midiOfHz, notesUnder, packNotes, pickVersions, plainTitle, firstArtist, pitchShares, restyle, richName, setSungLine, sketchKey, sketchSong, splitTake, takeLines, sungLines, syllables, tempoPick, unpackNotes };
 export { PASSPORT, PRACTICE_PLAY, STREAK_GOALS, isBarre, journalGot, journalOf, journalPlay, journalPractice, journalRound, journalTime, journalTune, playBars, profileOf, streakMoment, whenYouPlay };
 export { DRUM_BEATS, DRUM_PARTS, DRUM_SWING, GROOVE, barHits, cleanDrums, cleanGroove, drumBeatName, drumHits, drumLevelBar, drumStyle, grooveOf, grooveText, partOf, soundOffset };
 export { GUITAR_SHARE, HEX_KM2, HEX_M, HOLD_DAYS, PRACTICE_MEDIAN, PRACTICE_SPREAD, VENUES, cellsOutline, claimCells, cleanTour, coarseSpot, densityAt, edgePressure, hexNeighbours, hexSpiral, lifetimePlays, localBar, percentileOf, playsForCells, rng, sceneMap, seedOf, simulateRivals, takeoverPlan, territory, tourDay, userAvg7, venueName, venueOf, zOf, cornersSettle };

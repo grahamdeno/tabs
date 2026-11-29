@@ -628,6 +628,10 @@ export function looksGuessed(body) {
 // words before plain. Duplicates (same album and length) are dropped.
 const normT = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\(.*?\)|\[.*?\]/g, " ").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
 const ODD = /\b(live|karaoke|cover|tribute|remix|instrumental|drumless|backing|acapella|a cappella|sped up|slowed|demo|8 ?bit|lullaby|piano version|re ?recorded)\b/;
+/* 5.22.0: a title and an artist as a lyric library files them: no "(Remastered 2011)" or "[Live]", no " - 2009 Remaster",
+   no "feat. X"; the first of several artists. */
+export const plainTitle = t => String(t || "").replace(/\s*[([][^)\]]*[)\]]/g, "").replace(/\s+[-–]\s+(?:\d{4}\s+)?(?:remaster(?:ed)?|live|mono|stereo|single|radio|acoustic|deluxe|bonus|version|edit|mix)\b.*$/i, "").replace(/\s+(?:feat\.?|ft\.?|featuring)\s+.*$/i, "").trim();
+export const firstArtist = a => String(a || "").split(/\s*(?:,|&|\s+and\s+|\s+feat\.?\s+|\s+ft\.?\s+|\s+featuring\s+|\s+x\s+|\s+with\s+)\s*/i)[0].trim();
 export function pickVersions(list, { title = "", artist = "", duration = 0 } = {}) {
   const t = normT(title), a = normT(artist);
   const ok = (list || []).filter(x => x && !x.instrumental && (x.plainLyrics || "").trim()

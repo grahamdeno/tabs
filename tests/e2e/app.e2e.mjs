@@ -40,13 +40,13 @@ test("a song opens, its Key opens the key dial, and it plays; a tap pauses it", 
   assert.equal(await page.getAttribute("#play", "aria-label"), "Start auto-scroll");
 });
 
-test("search moves to the top, finds lyrics, and offers to find what's missing", { skip: skip() }, async t => {
+test("search moves to the top, finds lyrics, and offers to write what's missing", { skip: skip() }, async t => {
   const page = await phone(t);
   await page.tap("#q"); await page.waitForFunction(() => document.body.classList.contains('searching'));
   assert.ok(await page.evaluate(() => document.body.classList.contains("searching")));
-  await page.keyboard.type("willows"); await page.waitForFunction(() => /River Road/.test(document.getElementById('list').innerText) && document.querySelector('.sr-web [data-find="ug"]'));
+  await page.keyboard.type("willows"); await page.waitForFunction(() => /River Road/.test(document.getElementById('list').innerText) && document.querySelector('#sr-writeq'));
   assert.match(await page.innerText("#list"), /River Road/);
-  assert.match(await page.innerText(".sr-web"), /Or look on Ultimate Guitar/, "4.48.0: matches still leave a way to look further");
+  assert.equal(await page.locator(".sr-web").count(), 0, "5.22.0: no links out to chord sites; matches still leave Write it myself");
   await page.fill("#q", "zzz unknown"); await page.dispatchEvent("#q", "input"); await page.waitForFunction(() => /Write “zzz unknown” myself/.test(document.getElementById("sr-writeq")?.innerText || ""));
   await page.tap("#qcancel"); await page.waitForFunction(() => !document.body.classList.contains('searching'));
   assert.ok(!(await page.evaluate(() => document.body.classList.contains("searching"))));

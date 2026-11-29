@@ -8,7 +8,7 @@ import { renderImport } from "./share.js";
 import { ago, backupNow, needsBackup } from "./store.js";
 import { $, I, app, esc, followKeyboard, icon, layer, onLeave, toast } from "./ui.js";
 import { aiError, aiKey, busy, cleanSheet, readPhoto } from "./aihelp.js";
-import { bindFind, data, findAI, findCard, go, keyOf, lastOpened, newSong, nextSongs, openTuner, playGig, route, tunedRecently } from "./app.js";
+import { data, findAI, go, keyOf, lastOpened, newSong, nextSongs, openTuner, playGig, route, tunedRecently } from "./app.js";
 
 /* Road Ready 07 drew the Songbook in Dark and Light as r10-05 (art tiles, chord chips, dots). 4.113.0 (Graham, 2026-11-20): every look
    draws the earlier, easier-to-read layout again (title with Sets and the tuner, the card strip, the filter switch, one-line rows with
@@ -454,7 +454,7 @@ function bindAddTools(list) {
 const amKey = (t, a) => `${String(t || "").toLowerCase().replace(/\s*[([].*?[)\]]/g, "").trim()}|${String(a || "").toLowerCase().trim()}`;
 const inSongbook = r => data.songs.find(x => amKey(x.title, x.artist) === amKey(r.title, r.artist));
 function appleSheet(rows) {
-  const act = "Get the chords"; /* 4.67.0: the best-rated chart for your level, as in search */
+  const act = getAct(); /* 5.22.0: one tap gets the whole song, as in search */
   const sorted = [...rows].sort((a, b) => !!inSongbook(a) - !!inSongbook(b));
   layer.innerHTML = `<div class="scrim" id="am-scrim"></div>
     <div class="panel card am-sheet" role="dialog" aria-label="Recently on Apple Music"><div class="grab" aria-hidden="true"></div>
@@ -471,29 +471,32 @@ function appleSheet(rows) {
   layer.querySelectorAll("[data-amr]").forEach(b => b.onclick = () => {
     const r = rows[+b.dataset.amr];
     close(); query = "";
-    findAI().then(m => m.chartLinkSheet({ title: r.title, artist: r.artist, rec: r.rec }));
+    getIt(r.title, r.artist);
   });
 }
 /* Typing: recordings from Apple's public catalog under your own matches, so a song you don't have is one tap away. */
 let catSeq = 0, catTimer = 0, catCache = { q: "", rows: [] };
+/* 5.22.0 (UX-1, UX-2): every row has one button that gets the whole song in the app: chords, words and tempo (Get the song in
+   findai.js). The trip to a chord site to copy and paste is gone. With no AI key the button starts the sheet for you to write. */
+const getAct = () => aiKey() ? "Get the song" : "Start the sheet";
+const getIt = (title, artist = "") => aiKey() ? findAI().then(m => m.getSong(artist ? "" : title, artist ? { title, artist } : {})) : newSong({ title, artist }, "text");
 function paintCatalog(term, rows, looking) {
   const box = $("sr-cat");
   if (!box) return;
-  /* 4.67.0: Get the chords on every row: the best-rated chart for your level (Louie picks it with an AI key), copy, come back, paste */
-  const ai = !!aiKey(), act = "Get the chords";
+  const ai = !!aiKey(), act = getAct(), online = navigator.onLine !== false;
   const row = (attr, t, a) => `<div class="sr-crow"><span class="sr-ctx"><b>${esc(t)}</b><small>${esc(a)}</small></span><button class="sr-act" ${attr} aria-label="${act}: ${esc(t)}${a ? ", " + esc(a) : ""}">${act}</button></div>`;
-  const list = [...rows.map((r, i) => row(`data-cat="${i}"`, r.title, `${r.artist}${r.year ? " · " + r.year : ""}`)),
+  const list = !online ? [] : [...rows.map((r, i) => row(`data-cat="${i}"`, r.title, `${r.artist}${r.year ? " · " + r.year : ""}`)),
     ...(ai ? [row('id="fc-ai"', `“${term}”`, rows.length ? "Not listed? Louie looks it up" : "Louie finds the chords, words and tempo")] : [])];
   box.innerHTML = `${list.length ? `<div class="label">Not in your Songbook</div><div class="sr-clist">${list.join("")}</div>` : ""}
     ${looking ? `<p class="sr-note">${busy("Looking")}</p>` : ""}
-    <p class="sr-web">Or look on <button data-find="ug">Ultimate Guitar</button> · <button data-find="chordify">Chordify</button></p>
+    ${online ? "" : `<p class="sr-note" id="sr-offline">Getting a song needs a connection. Your saved songs still play.</p>`}
     <button class="sr-writeq" id="sr-writeq">${icon("edit")}<span>Write “${esc(term)}” myself</span></button>`;
   box.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => {
     const r = rows[+b.dataset.cat];
     query = ""; /* the search is done: coming back shows the Songbook, not the old words */
-    findAI().then(m => m.chartLinkSheet({ title: r.title, artist: r.artist, rec: r.rec }));
+    getIt(r.title, r.artist);
   });
-  bindFind(box);
+  $("fc-ai")?.addEventListener("click", () => { const t = term; query = ""; getIt(t); });
   $("sr-writeq").onclick = () => { query = ""; newSong({ title: term }, "text"); };
 }
 function catalogSearch(term) {
@@ -576,7 +579,7 @@ export function renderList() {
         <div class="a">${esc(s.artist || "Unknown artist")}</div>
       </button>`).join("")}</div>` : ""}
     ${q ? "" : `<div class="lib-count lrow"><span id="lib-n">${sorted.length} song${sorted.length === 1 ? "" : "s"}</span>${sortBy(sort)}</div>`}
-    ${sorted.length ? `${q ? '<div class="label">In your Songbook</div>' : ""}<div class="list glass">${sorted.map(s => songRow(s, hits.get(s.id))).join("")}</div>${q ? '<div id="sr-cat"></div>' : ""}` : q ? '<div id="sr-cat"></div>' : findCard(query)}`;
+    ${sorted.length ? `${q ? '<div class="label">In your Songbook</div>' : ""}<div class="list glass">${sorted.map(s => songRow(s, hits.get(s.id))).join("")}</div>${q ? '<div id="sr-cat"></div>' : ""}` : q ? '<div id="sr-cat"></div>' : '<div class="empty">No songs in this list yet.</div>'}`;
   if (q) catalogSearch(query.trim());
   $("sort")?.addEventListener("change", e => {
     if (e.target.value === "tabs") filter = "tab";
@@ -585,7 +588,6 @@ export function renderList() {
     renderLibrary();
   });
   bindRows(list);
-  bindFind(list);
   if (!drawer) bindIndex(list, sorted, q ? "" : sort);
   sbMore(!q && !searching && filter === "all");
 }

@@ -46,6 +46,9 @@ async function mocks(page, { words = WORDS, ai = true } = {}) {
   await page.route(/lrclib\.net/, r => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(/\/get\?/.test(r.request().url()) ? (words[0] || {}) : words) }));
   await page.route(/api\.getsong\.co/, r => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ search: [] }) }));
   await page.route(/itunes\.apple\.com/, r => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ results: [TRACK] }) }));
+  await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" }));
+  await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" })); /* 5.22.0: the second lyric library */
+  await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" })); /* 5.22.0: the second lyric library */
   await page.route(/mzstatic\.com|ultimate-guitar|chordify|google\.com/, r => r.fulfill({ status: 200, contentType: "text/html", body: "<p>outside the app</p>" }));
   if (ai) await page.addInitScript(() => { try { localStorage.setItem("tabs.apikey.v1", "sk-ant-test"); } catch {} });
 }
@@ -105,23 +108,21 @@ for (const cfg of CONFIGS) test(`walk ${cfg.id}`, { skip: skip(), timeout: 90000
   await step("J3", 3, "Undo", async () => { await tap("#toast .tact"); await page.waitForTimeout(500); if ((await page.$$(".list .row[data-id]")).length < 2) throw new Error("the song did not come back"); });
   await step("J3", 4, "Recently deleted", async () => { await go("#/trash"); }, 0);
 
-  /* J4 Getting a new song by its name (the job Graham does most), with an AI key */
+  /* J4 Getting a new song by its name (the job Graham does most), with an AI key. Target: 3 moves, nothing pasted. */
   await open(libFor(cfg.theme), { home: false });
-  await step("J4", 1, "Tap search", async () => { await tap("#q"); await page.waitForTimeout(500); });
-  await step("J4", 2, "Type the name", async () => { await type("harbor lights cape fear"); await see("#sr-cat .sr-crow"); });
-  await step("J4", 3, "Tap the song's button (Get the chords)", async () => { await tap('[data-cat="0"]'); await see(".cl-sheet"); await page.waitForTimeout(900); });
-  await step("J4", 4, "Tap the main button on the sheet", async () => { const [pop] = await Promise.all([page.context().waitForEvent("page", { timeout: 4000 }).catch(() => null), tap("#cl-open")]); if (pop) await pop.close(); await page.waitForTimeout(500); });
-  await step("J4", 5, "Come back to the app", async () => { await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }); await see(".backpaste"); }, 4);
-  await step("J4", 6, "Other way: Let Louie write it", async () => { await page.keyboard.press("Escape").catch(() => {}); await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; }); await go("#/library"); await type("harbor lights cape fear"); await tap("#fc-ai"); await see("#gs-add"); }, 3);
-  await step("J4", 7, "Add to my songs", async () => { await tap("#gs-add"); await page.waitForTimeout(1200); });
-  await step("J4", 8, "The song, ready to play", async () => { await see("#play"); }, 0);
-  /* the same job when the lyric library has no words */
+  await step("J4", 1, "Tap search", async () => { await tap("#q"); await page.waitForTimeout(500); }, 0);
+  await step("J4", 2, "Type the name", async () => { await type("harbor lights cape fear"); await see("#sr-cat .sr-crow"); }, 1);
+  await step("J4", 3, "Tap the song's Get the song", async () => { const pop = page.context().waitForEvent("page", { timeout: 1500 }).catch(() => null); await tap('[data-cat="0"]'); if (await pop) throw new Error("another page opened"); await see("#gs-add"); }, 1);
+  await step("J4", 4, "Add to my songs", async () => { await tap("#gs-add"); await page.waitForTimeout(1200); }, 1);
+  await step("J4", 5, "The song, with its words, ready to play", async () => { await see("#play"); if (!/grey boats lean/.test(await page.innerText("body"))) throw new Error("the words are not on the page"); }, 0);
+  /* the same job when no lyric library has the words */
   await open(libFor(cfg.theme), { home: false, mock: { words: [] } });
-  await step("J4", 9, "Get the song when no words are found", async () => { await type("harbor lights cape fear"); await tap("#fc-ai"); await see("#gs-add"); }, 3);
+  await step("J4", 6, "Get the song when no words are found", async () => { await type("harbor lights cape fear"); await tap('[data-cat="0"]'); await see("#gs-add"); }, 2);
+  await step("J4", 7, "Add it with its chords", async () => { await tap("#gs-add"); await see("#play"); }, 1);
   /* and with no AI key */
   await open(libFor(cfg.theme), { home: false, mock: { ai: false } });
-  await step("J4", 10, "Type the name with no AI key", async () => { await type("harbor lights cape fear"); await page.waitForTimeout(600); }, 2);
-  await step("J4", 11, "Before typing: the ways to add", async () => { await go("#/library"); await page.fill("#q", "").catch(() => {}); await tap("#q"); await page.waitForTimeout(600); });
+  await step("J4", 8, "Type the name with no AI key", async () => { await type("harbor lights cape fear"); await page.waitForTimeout(600); }, 2);
+  await step("J4", 9, "Before typing: the ways to add", async () => { await go("#/library"); await page.fill("#q", "").catch(() => {}); await tap("#q"); await page.waitForTimeout(600); });
 
   /* J5 Finding a song again */
   await open(libFor(cfg.theme), { home: false });

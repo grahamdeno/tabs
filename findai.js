@@ -1,10 +1,10 @@
 // AI help for songs you don't have yet: chord charts from the web (chords only) and
 // "What can I play next?". Loaded the first time either is opened.
-import { tourData, fitRuns, tourAllowed, tourKnown, tourNewMax, Tabs, TUNINGS, meOf, tourAttach, tourFit, tourPicked, tourSwap, pickKey, chartOfSheet, knownChords, sheetChords, buildChart, chordCounts, changesOf, mergeWords, numberLyrics, cleanPlaced, placedSheet, lyricsOfSheet, liningDue, SPOTS_V, chordsUsed, pickVersions, tempoPick, beatsOf, playerLevel, cleanGroove, cleanDrums, DRUM_PARTS, rankTracks } from "./core.js";
+import { tourData, fitRuns, tourAllowed, tourKnown, tourNewMax, Tabs, TUNINGS, meOf, tourAttach, tourFit, tourPicked, tourSwap, pickKey, chartOfSheet, knownChords, sheetChords, buildChart, chordCounts, changesOf, mergeWords, numberLyrics, cleanPlaced, placedSheet, lyricsOfSheet, liningDue, SPOTS_V, chordsUsed, pickVersions, plainTitle, firstArtist, tempoPick, beatsOf, playerLevel, cleanGroove, cleanDrums, DRUM_PARTS, rankTracks } from "./core.js";
 import { oneHandMQ } from "./ui.js";
 import { coverHead, searchApple, attachRecording } from "./listen.js";
 import { itunes, appleBlocksSearch } from "./sets.js";
-import { $, data, esc, icon, layer, toast, go, busy, AI, aiKey, askClaude, aiError, parseJSON, openLink, expectPaste, newSong, appleSearchURL, leaveSearch, bpmKey, aiLastStop, grooveFor, route, chordSVG, redraw } from "./app.js";
+import { $, data, esc, icon, layer, toast, go, busy, AI, aiKey, askClaude, aiError, parseJSON, openLink, appleSearchURL, leaveSearch, bpmKey, aiLastStop, grooveFor, route, chordSVG, redraw } from "./app.js";
 import { louie } from "./louie.js";
 // Ask with web search turned on: Claude searches (up to `searches` times) and answers.
 // Returns { text, sources: [{ url, title }] }. Long searches may pause; we carry on.
@@ -144,7 +144,7 @@ export function chartSheet(q, preset = {}) {
     const tn = TUNINGS[c.tuning] ? c.tuning : "standard";
     body.innerHTML = `
       <div class="cs-head"><b>${esc(c.title)}</b><span>${esc(c.artist || "")}</span></div>
-      <div class="cs-meta">${[c.key && `Key ${esc(c.key)}`, c.capo > 0 && `Capo ${c.capo}`, tn !== "standard" && TUNINGS[tn].name, c.bpm > 0 && `${Math.round(c.bpm)} BPM`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}${c.confidence ? `<span class="cs-conf ${esc(c.confidence)}">${c.confidence === "high" ? "Sources agree" : c.confidence === "medium" ? "Mostly agree" : "Rough guess"}</span>` : ""}</div>
+      <div class="cs-meta">${[c.key && `Key ${esc(c.key)}`, c.capo > 0 && `Capo ${c.capo}`, tn !== "standard" && TUNINGS[tn].name, c.bpm > 0 && `${Math.round(c.bpm)} BPM`].filter(Boolean).map(x => `<span>${x}</span>`).join("")}${c.confidence ? `<span class="cs-conf ${esc(c.confidence)}">${c.confidence === "high" ? "Chord sites agree" : c.confidence === "medium" ? "Mostly agree" : "Rough guess"}</span>` : ""}</div>
       <pre class="cs-chart">${esc(c.body)}</pre>
       <p class="foot">AI-made from the sources below. Check it by ear, and fix anything in Edit.</p>
       ${c.sources.length ? `<div class="cs-src">${c.sources.slice(0, 4).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${icon("link")}${esc(x.title.slice(0, 60))}</a>`).join("")}</div>` : ""}
@@ -201,18 +201,53 @@ async function getJSON(url, tries = 3) {
 }
 const mmssOf = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 const same = (p, q) => { const n = v => String(v || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, ""); return n(p) && n(q) && (n(p).includes(n(q)) || n(q).includes(n(p))); };
-// Words: the free-text search started at once, then (once the chart names the
-// song) an exact lookup by title, artist, album and length if that found none.
-async function lrcVersions(early, c) {
-  let list = (await early.catch(() => null)) || [];
-  let out = pickVersions(list, c);
+// Words (5.22.0, UX-3): the lyric libraries are asked in widening steps until one has the song, so a miss is rare and a
+// person is not sent to copy and paste. In order: the free-text search started at once; the exact lookup by title, artist,
+// album and length; the same with the title and artist tidied (no "(Remastered 2011)", no "feat. X", the first artist);
+// the tidied title by itself; then a second free library (Lyrics.ovh). The words always come from a lyric library, never
+// from the AI. `tried` collects what was asked, for the diagnostics.
+const OVH = "https://api.lyrics.ovh/v1";
+async function lrcVersions(early, c, tried = []) {
+  const ask = async (label, url) => { tried.push(label); return (await getJSON(url).catch(() => null)) || []; };
+  let out = pickVersions((await early.catch(() => null)) || [], c);
+  tried.push("search");
+  const q = (t, a) => `track_name=${encodeURIComponent(t)}${a ? `&artist_name=${encodeURIComponent(a)}` : ""}`;
   if (!out.length) {
-    const q = `track_name=${encodeURIComponent(c.title)}&artist_name=${encodeURIComponent(c.artist)}`;
-    const one = await getJSON(`${LRC}/get?${q}${c.album ? `&album_name=${encodeURIComponent(c.album)}` : ""}${c.duration ? `&duration=${Math.round(c.duration)}` : ""}`).catch(() => null);
-    list = [...(one ? [one] : []), ...((await getJSON(`${LRC}/search?${q}`).catch(() => null)) || [])];
-    out = pickVersions(list, c);
+    const one = await getJSON(`${LRC}/get?${q(c.title, c.artist)}${c.album ? `&album_name=${encodeURIComponent(c.album)}` : ""}${c.duration ? `&duration=${Math.round(c.duration)}` : ""}`).catch(() => null);
+    out = pickVersions([...(one ? [one] : []), ...(await ask("exact", `${LRC}/search?${q(c.title, c.artist)}`))], c);
+  }
+  const t = plainTitle(c.title), a = firstArtist(c.artist), c2 = { ...c, title: t, artist: a };
+  if (!out.length && (t !== c.title || a !== c.artist)) out = pickVersions(await ask("tidied", `${LRC}/search?${q(t, a)}`), c2);
+  if (!out.length && t) out = pickVersions([...(await ask("title", `${LRC}/search?${q(t, "")}`)), ...(await ask("free text", `${LRC}/search?q=${encodeURIComponent(`${t} ${a}`.trim())}`))], c2);
+  if (!out.length && t && c.artist) {
+    tried.push("second library");
+    const j = await getJSON(`${OVH}/${encodeURIComponent(c.artist)}/${encodeURIComponent(t)}`, 1).catch(() => null);
+    const words = String(j?.lyrics || "").replace(/\r/g, "").replace(/^Paroles de la chanson.*\n/i, "").replace(/\n{3,}/g, "\n\n").trim();
+    if (words.split("\n").filter(l => l.trim()).length >= 4) out = [{ id: "ovh", src: "ovh", trackName: c.title, artistName: c.artist, albumName: "", duration: 0, plainLyrics: words, syncedLyrics: "" }];
   }
   return out;
+}
+/* Words for a song already in the Songbook that has only chords: the same lookup; answers the merged sheet, or null. */
+export async function wordsFromLibraries(song, tried = []) {
+  const c = { title: song.title, artist: song.artist || "", duration: song.recLength || song.duration || 0 };
+  const list = await lrcVersions(getJSON(`${LRC}/search?q=${encodeURIComponent(`${c.title} ${c.artist}`.trim())}`), c, tried);
+  return list[0] ? mergeWords(song.body, list[0].plainLyrics) || null : null;
+}
+/* A chords-only song from Get the song is asked for again when it's opened, at most once a day (UX-3): when the words turn
+   up they go in with an Undo, and the chords are lined up as for any song. A sheet with words, or one you edited, is left alone. */
+const wording = new Set();
+export function retryWords(song) {
+  if (song.ai !== "chart" || !song.wordsMissing || wording.has(song.id) || navigator.onLine === false || Date.now() - (song.wordsTried || 0) < 20 * 3600e3) return;
+  const before = song.body;
+  wording.add(song.id);
+  wordsFromLibraries(song).then(merged => {
+    song.wordsTried = Date.now();
+    if (!merged || song.body !== before) return Tabs.save(data);
+    song.body = merged; song.spots = "guess"; delete song.wordsMissing; delete song.wordsTried; Tabs.save(data);
+    redrawIf(song);
+    toast(`Louie found the words to ${song.title}`, null, { label: "Undo", fn: () => { song.body = before; song.wordsMissing = true; song.wordsTried = Date.now(); Tabs.save(data); redrawIf(song); } });
+    relineSong(song);
+  }, () => {}).finally(() => wording.delete(song.id));
 }
 // Tempo and time signature from GetSongBPM (key in the URL: a header would
 // need a preflight that the service refuses).
@@ -405,7 +440,7 @@ export function getSong(q, preset = {}) {
     const s = Tabs.addSong(data, { title: c.title, artist: c.artist || "", key: c.key || "", format: "chords", body,
       ...(t?.bpm > 0 ? { bpm: Math.round(Math.min(260, Math.max(30, t.bpm))) } : {}), ...(st.beats !== 4 ? { beats: st.beats } : {}),
       ...(len >= 60 ? { duration: len, recLength: len } : {}), ...(tn !== "standard" ? { tuning: tn } : {}), ai: "chart",
-      ...(lrc && v && body !== c.body ? { words: { src: "lrclib", id: v.id } } : {}), ...(st.art ? { art: st.art } : {}),
+      ...(lrc && v && body !== c.body ? { words: { src: v.src || "lrclib", id: v.id } } : {}), ...(body === c.body ? { wordsMissing: true, wordsTried: Date.now() } : {}), ...(st.art ? { art: st.art } : {}),
       ...(body !== c.body ? body === placedFor(v) ? { spots: "placed", spotsV: SPOTS_V } : { spots: "guess" } : {}) });
     if (recWanted(st)) attachRecording(s, st.rec); /* 4.57.0: the Apple Music recording found while it fetched */
     close(); leaveSearch();
@@ -424,7 +459,7 @@ export function getSong(q, preset = {}) {
     if (teach.ok) { go("#/practice/" + encodeURIComponent("c:" + teach.chord)); return toast(`Added ${c.title}. Now learn ${teach.chord}`); }
     go("#/song/" + encodeURIComponent(s.id));
     if (teach.chord) return toast(teach.say);
-    toast(body === c.body ? "Added. Tap Listen to hear it while you check the chords" : s.spots === "placed" ? "Added. Each chord sits where the chord sites have it" : "Added with the words. I'll line the chords up when you open it");
+    toast(body === c.body ? "Added with its chords. Louie keeps looking for the words" : s.spots === "placed" ? "Added. Each chord sits where the chord sites have it" : "Added with the words. Louie lines the chords up when you open it");
   };
   /* What Play next said to learn, checked against the sheet that came back */
   const teachOf = () => {
@@ -494,13 +529,13 @@ export function getSong(q, preset = {}) {
       ${canLine(c.body)}
       ${preset.teach && !sheetChords(c.body).includes(preset.teach) ? `<p class="gs-teach" role="note">Play next said ${esc(preset.teach)}, but this sheet doesn't use it. No lesson for it; the line above has the chords it does use.</p>` : ""}
       ${levelPlate()}
-      <div class="cs-meta">${[c.key && `<span>Key ${esc(c.key)}</span>`, `<span>${c.capo > 0 ? `Capo ${c.capo}` : "No capo"}</span>`, tn !== "standard" && `<span>${TUNINGS[tn].name}</span>`, tempoChip, st.sig && `<span>${esc(st.sig)}</span>`].filter(Boolean).join("")}${c.confidence ? `<span class="cs-conf ${esc(c.confidence)}">${c.confidence === "high" ? "Sources agree" : c.confidence === "medium" ? "Mostly agree" : "Rough guess"}</span>` : ""}</div>
-      ${v ? `<button class="gs-pick" id="gs-pick"${more ? "" : " disabled"}><span>Recording: <b>${esc(v.albumName || "Single")} · ${mmssOf(v.duration || 0)}</b></span>${more ? `<em>Change ${icon("chev")}</em>` : ""}</button>` : `<p class="gs-pick none">No lyrics found</p>`}
+      <div class="cs-meta">${[c.key && `<span>Key ${esc(c.key)}</span>`, `<span>${c.capo > 0 ? `Capo ${c.capo}` : "No capo"}</span>`, tn !== "standard" && `<span>${TUNINGS[tn].name}</span>`, tempoChip, st.sig && `<span>${esc(st.sig)}</span>`].filter(Boolean).join("")}${c.confidence ? `<span class="cs-conf ${esc(c.confidence)}">${c.confidence === "high" ? "Chord sites agree" : c.confidence === "medium" ? "Mostly agree" : "Rough guess"}</span>` : ""}</div>
+      ${v ? `<button class="gs-pick" id="gs-pick"${more ? "" : " disabled"}><span>Recording: <b>${esc(v.albumName || "Single")} · ${mmssOf(v.duration || 0)}</b></span>${more ? `<em>Change ${icon("chev")}</em>` : ""}</button>` : `<p class="gs-pick none">Louie couldn't find the words yet. Add the song and he'll keep looking.</p>`}
       ${recBlock()}
       <div class="gs-sheet full"><pre class="cs-chart gs-chart">${esc(m || c.body)}</pre></div>
-      <p class="foot">${!m ? "Paste the words, or add the chords alone." : st.placing ? "Lining the chords up with the words from the chord sites…" : placedFor(v) ? "Each chord sits over the word the chord sites have it on." : "The chords are spread over the lines as a guess. Edit fixes any line."}</p>
+      <p class="foot">${!m ? "The chords are ready to play. The words go in by themselves when a lyric library has them." : st.placing ? "Lining the chords up with the words from the chord sites…" : placedFor(v) ? "Each chord sits over the word the chord sites have it on." : "The chords are spread over the lines as a guess. Edit fixes any line."}</p>
       <div class="cs-src">${c.sources.slice(0, 3).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${icon("link")}${esc(x.title.slice(0, 60))}</a>`).join("")}
-        ${v ? `<a href="https://lrclib.net" target="_blank" rel="noopener">${icon("link")}Lyrics from LRCLIB</a>` : ""}${t?.measured ? `<a href="https://getsongbpm.com" target="_blank" rel="noopener">${icon("link")}Tempo data by GetSongBPM.com</a>` : ""}</div>`;
+        ${v ? v.src === "ovh" ? `<a href="https://lyrics.ovh" target="_blank" rel="noopener">${icon("link")}Lyrics from Lyrics.ovh</a>` : `<a href="https://lrclib.net" target="_blank" rel="noopener">${icon("link")}Lyrics from LRCLIB</a>` : ""}${t?.measured ? `<a href="https://getsongbpm.com" target="_blank" rel="noopener">${icon("link")}Tempo data by GetSongBPM.com</a>` : ""}</div>`;
     const teach = teachOf();
     dock(`<button class="btn primary" id="gs-add">${teach.ok ? `Add and learn ${esc(teach.chord)}` : "Add to my songs"}</button><div class="gs-dock2"><button class="tb" id="gs-no">Not this one</button><button class="tb" id="gs-edit">${m ? "Edit first" : "Paste the words"}</button></div>`);
     $("gs-pick")?.addEventListener("click", () => { if (more) { st.pick = st.vi; st.view = "versions"; paint(); } });
@@ -571,7 +606,7 @@ export function getSong(q, preset = {}) {
     stamp("chart", 1);
     st.rows.chart = "ok"; st.note.chart = c.key ? `Key ${c.key}` : "Done"; say(`Chords found${c.key ? `, key ${c.key}` : ""}`); paint();
     stamp("words", 0);
-    const words = lrcVersions(early, c).then(list => { stamp("words", 1); st.versions = list; st.rows.words = list.length ? "ok" : "none"; st.note.words = list.length ? "Found" : "None found"; say(list.length ? "Lyrics found" : "No lyrics found"); paint(); }, () => { stamp("words", 1); st.rows.words = "none"; st.note.words = "Busy, try later"; paint(); });
+    const words = lrcVersions(early, c, st.tried = []).then(list => { stamp("words", 1); st.versions = list; st.rows.words = list.length ? "ok" : "none"; st.note.words = list.length ? "Found" : "None found"; say(list.length ? "Lyrics found" : "No lyrics found"); paint(); }, () => { stamp("words", 1); st.rows.words = "none"; st.note.words = "Busy, try later"; paint(); });
     let measured = null;
     const tempo = key ? (st.rows.tempo = "busy", stamp("tempo", 0), paint(), bpmLookup(c, key).then(r => { stamp("tempo", 1); measured = st.mt = r; st.rows.tempo = r ? "ok" : "none"; st.note.tempo = r ? `${Math.round(r.tempo)} BPM${r.sig ? ` · ${r.sig}` : ""}` : "Not found"; if (r) say(`Tempo found: ${Math.round(r.tempo)} BPM`); }, e => { stamp("tempo", 1); st.rows.tempo = "none"; st.note.tempo = e.status === 401 ? "Check the tempo key in Settings" : "Busy, try later"; })) : Promise.resolve();
     /* the recording: Apple's catalog, while the words and the tempo are looked up (4.57.0) */
@@ -947,85 +982,4 @@ export async function findDrums(song, parts = []) {
   const text = await askClaude({ model: AI.fast, system: DRUMS_SYSTEM, content: facts, maxTokens: 3000 }).catch(() => "");
   const d = cleanDrums({ ...parseJSON(text), src: "ai" });
   return d || null;
-}
-
-// ---- Get the chords (4.67.0): the best-rated chart to copy, for your level ----
-// The AI searches the chord sites and names one chart page (it reads the ratings in the search results; the
-// sites don't let it read the chart itself). You open it, copy it, come back, and The Road pastes it in.
-const LINK_SYSTEM = `You find the best chord chart page for a song on the guitar chord sites, for a player's level. Use web search. Reply with JSON only, no other text:
-{"found": boolean, "url": string, "site": string, "kind": "chords"|"tab", "rating": number, "votes": number, "difficulty": string, "why": string}
-- Prefer Ultimate Guitar: its official version, or its highest-rated chords version with the most ratings. Use another good site (Chordify, E-Chords, Songsterr, AZChords) only when Ultimate Guitar has no chart for the song.
-- Level Beginner: the highest-rated version marked beginner or novice, else the simplest common one (open chords, a capo). Intermediate: the highest-rated chords version. Advanced: the version closest to the recording (official, or the full chords as recorded).
-- Chords, not tabs, unless the song only has tabs.
-- "url": the chart's own page, exactly as it appears in your search results. Never make up or edit a URL.
-- "rating": out of 5 and "votes": how many ratings, as the site shows them; 0 when you can't see them. "difficulty": as the site labels it, or "". "why": one short sentence on why this one.
-- Never write any lyrics or any words from the song.`;
-const CHART_SITES = /^https:\/\/([a-z0-9-]+\.)*(ultimate-guitar\.com|chordify\.net|e-chords\.com|songsterr\.com|azchords\.com|cifraclub\.com|guitartabs\.cc|chordu\.com)\//i;
-const LEVEL_NAME = { easy: "Beginner", mine: "Intermediate", rec: "Advanced" };
-export async function findChartLink(title, artist, level) {
-  const { text, sources } = await askClaudeSearch({ system: LINK_SYSTEM, searches: 4, maxTokens: 1500,
-    content: `Song: ${title}${artist ? ` by ${artist}` : ""}\nLevel: ${LEVEL_NAME[level] || "Intermediate"}` });
-  const j = parseJSON(text) || {};
-  const url = String(j.url || "").trim();
-  if (!j.found || !CHART_SITES.test(url)) return null;
-  const base = u => u.split("#")[0].replace(/\/$/, "");
-  return { url, site: String(j.site || new URL(url).hostname.replace(/^www\.|^tabs\./, "")).slice(0, 40), kind: j.kind === "tab" ? "Tab" : "Chords",
-    rating: Math.max(0, Math.min(5, +j.rating || 0)), votes: Math.max(0, Math.floor(+j.votes || 0)), difficulty: String(j.difficulty || "").slice(0, 24),
-    why: String(j.why || "").slice(0, 160), seen: sources.some(s => base(s.url) === base(url)) };
-}
-const linkCache = new Map(); /* title|artist|level → the chart found, for this session */
-const ugSearch = q => `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}`;
-/* The sheet: the song, your level, and the chart Louie found, with Open the chart in thumb reach.
-   `song` is { title, artist, rec } (rec: the Apple Music recording, kept with the song once it's pasted in). */
-export function chartLinkSheet(song) {
-  const ai = !!aiKey();
-  let level = ["easy", "mine", "rec"].includes(data.settings.chartLevel) ? data.settings.chartLevel : "mine", seq = 0;
-  layer.innerHTML = `<div class="scrim" id="scrim"></div>
-    <div class="panel card cl-sheet" role="dialog" aria-labelledby="cl-t"><div class="grab" aria-hidden="true"></div>
-      <div class="cl-head"><span class="cl-tt"><b id="cl-t">${esc(song.title)}</b>${song.artist ? `<small>${esc(song.artist)}</small>` : ""}</span></div>
-      <div class="label">Chords for your level</div>
-      <div class="seg cl-lv" role="group" aria-label="Your level">${Object.entries(LEVEL_NAME).map(([k, n]) => `<button data-lv="${k}" aria-pressed="${k === level}" class="${k === level ? "on" : ""}">${n}</button>`).join("")}</div>
-      <div class="cl-found" id="cl-found" aria-live="polite"></div>
-      <div class="cl-acts" id="cl-acts"></div>
-      <p class="cl-how">Copy the chords on the site, then come back. Louie will be ready to paste them in.</p>
-    </div>`;
-  const close = () => { layer.innerHTML = ""; };
-  $("scrim").onclick = close;
-  const open = url => { close(); expectPaste({ q: song.title, title: song.title, artist: song.artist || "", rec: song.rec || null }); openLink(url); };
-  const acts = r => {
-    $("cl-acts").innerHTML = `<button class="btn primary cl-open" id="cl-open">${icon("link")}${r ? "Open the chart" : "Search Ultimate Guitar"}</button>
-      ${ai ? `<button class="btn cl-louie" id="cl-louie">${icon("wand")}Let Louie write it instead</button>` : ""}
-      <button class="btn cl-self" id="cl-self">${icon("edit")}Start the sheet myself</button>
-      ${r ? `<button class="linkish cl-other" id="cl-other">Not the right one? Search Ultimate Guitar</button>` : ""}`;
-    $("cl-open").onclick = () => open(r ? r.url : ugSearch(`${song.title} ${song.artist || ""}`.trim()));
-    $("cl-other")?.addEventListener("click", () => open(ugSearch(`${song.title} ${song.artist || ""}`.trim())));
-    $("cl-louie")?.addEventListener("click", () => { close(); getSong(song.title, { title: song.title, artist: song.artist || "" }); });
-    $("cl-self").onclick = () => { close(); newSong({ title: song.title, artist: song.artist || "" }, "text"); };
-  };
-  const paint = r => {
-    const box = $("cl-found");
-    if (!box) return;
-    if (r === undefined) { box.innerHTML = `<p class="cl-busy">${busy("Louie is finding the best-rated chart")}</p>`; $("cl-acts").innerHTML = ""; return; }
-    box.innerHTML = r ? `<div class="cl-card"><span class="cl-site">${esc(r.site)} · ${esc(r.kind)}${r.difficulty ? ` · ${esc(r.difficulty)}` : ""}</span>
-        ${r.rating ? `<b class="cl-rate">${icon("star")}${r.rating.toFixed(1)}${r.votes ? ` <small>(${r.votes.toLocaleString("en-US")} ratings)</small>` : ""}</b>` : ""}
-        ${r.why ? `<span class="cl-why">${esc(r.why)}</span>` : ""}</div>`
-      : `<p class="cl-none">${ai ? "Louie couldn't pick one chart for this song. Search the site and pick the top-rated one." : "Search the site and pick the top-rated chart. With an AI key in Settings, Louie picks it for you."}</p>`;
-    acts(r);
-  };
-  const find = async () => {
-    if (!ai) return paint(null);
-    const k = `${song.title}|${song.artist}|${level}`, me = ++seq;
-    if (linkCache.has(k)) return paint(linkCache.get(k));
-    paint(undefined);
-    let r = null;
-    try { r = await findChartLink(song.title, song.artist || "", level); } catch (e) { if (me === seq && $("cl-found")) toast(aiError(e)); }
-    linkCache.set(k, r);
-    if (me === seq) paint(r);
-  };
-  layer.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => {
-    level = b.dataset.lv; data.settings.chartLevel = level; Tabs.save(data);
-    layer.querySelectorAll("[data-lv]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-    find();
-  });
-  find();
 }

@@ -27,8 +27,6 @@ const SCREENS = [
   ["tools: practice", "#/song/a", async p => { await p.click("#more"); await p.click(".menu [data-tab=practice]"); }],
   ["tools: song", "#/song/a", async p => { await p.click("#more"); await p.click(".menu [data-tab=song]"); }],
   ["edit", "#/song/a", p => tool(p, "edit")],
-  ["get the chords", "#/library", p => p.evaluate(() => import("/findai.js").then(m => m.chartLinkSheet({ title: "Lantern", artist: "Me" })))],
-  ["paste back", "#/library", async p => { await p.evaluate(() => import("/app.js").then(m => m.expectPaste({ q: "Lantern", title: "Lantern" }))); await back(p); }],
   ["merch", "#/merch"], ["merch item", "#/merch", async p => { if (await p.locator("#mc-t-looks").count()) await p.click("#mc-t-looks"); await p.click(".mc-drop[data-id=brick]"); }],
   ["charts", "#/charts"], ["tour", "#/tour"], ["profile", "#/you"], ["map", "#/playmap"],
   ["practice", "#/practice"], ["settings", "#/settings"], ["settings: playing", "#/settings/playing"], ["settings: look", "#/settings/look"],
