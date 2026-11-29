@@ -7,7 +7,7 @@
 // got?", "what do I practice most?", "when do I play?"). Each card opens with
 // a plain sentence that answers it, then a small picture. Cards with nothing
 // to say yet stay hidden. Sharing is a button in thumb reach at the bottom.
-import { MERCH, PASSPORT, STREAK_GOALS, Tabs, badgesOf, cleanName, chartState, fansNow, fansToSpend, friendsOf, levelOf, merchState, playableSongs, profileOf, shopState, lifetimePlays, meOf, streakOf, venueOf } from "./core.js";
+import { MERCH, PASSPORT, STREAK_GOALS, TOURS, Tabs, badgesOf, curriculumState, nextStop, cleanName, chartState, fansNow, fansToSpend, friendsOf, levelOf, merchState, playableSongs, profileOf, shopState, lifetimePlays, meOf, streakOf, venueOf } from "./core.js";
 import { app, esc, icon, layer, toast } from "./ui.js";
 import { chordSVG, data, go, openTuner, route, tunedRecently } from "./app.js";
 import { louie, louiePic } from "./louie.js";
@@ -295,49 +295,76 @@ async function louieCardImage() {
   const im = new Image(); im.src = louiePic("horns"); await im.decode();
   return im;
 }
-// The share card: a picture of the headline numbers, the newest milestone and
-// your most played change, drawn on the phone and handed to the share sheet.
+// The share card (5.21.0, the agreed mockup of 2026-11-29): the player card in the Road Ready look, in Dark or Light as the app is.
+// Your name and guitarist, your tour and fans, the level bar, the three tiles from Me, the guitars you own standing in a row,
+// your most played change and newest chord, and where to get Louie. Drawn on the phone and handed to the share sheet.
+const num = n => Number(n || 0).toLocaleString("en-US");
+const imageOf = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
 async function shareCard(p) {
   const W = 1080, H = 1350, c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d");
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1b1a1d"); bg.addColorStop(1, "#0c0c0d");
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.strokeStyle = "#b8935a"; g.lineWidth = 6; g.strokeRect(36, 36, W - 72, H - 72);
-  const text = (s, x, y, size, color, weight = 600, align = "left") => { g.font = `${weight} ${size}px -apple-system, "SF Pro Display", "Segoe UI", sans-serif`; g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y); };
-  text(`MY GUITAR · SINCE ${shortDay(p.since).toUpperCase()}`, 96, 150, 34, "#b8935a", 700);
-  text("Played with Louie", 96, 220, 64, "#f1e3c4", 600);
-  /* your guitarist throwing the horns, top right */
-  try { const im = await meCardImage(), w = im.naturalHeight > im.naturalWidth * 1.4 ? 150 : 200; g.drawImage(im, W - 96 - w, 36, w, Math.round(w * im.naturalHeight / im.naturalWidth)); } catch {} /* a portrait (2:3) is drawn narrower so it clears the plate */
-  /* the plate */
-  const plate = g.createLinearGradient(0, 260, 0, 520); plate.addColorStop(0, "#e6cb92"); plate.addColorStop(0.42, "#cfab6a"); plate.addColorStop(1, "#b08b4f");
-  g.fillStyle = plate; g.beginPath(); g.roundRect(96, 260, W - 192, 260, 36); g.fill();
-  const reads = [[hoursText(p.hours), `${hoursUnit(p.hours)}`], [String(p.songsPlayed), "songs"], [String(p.chords.length), "chords"]];
-  reads.forEach(([n, l], i) => {
-    const x = 126 + i * 286;
-    g.fillStyle = "#241d12"; g.beginPath(); g.roundRect(x, 290, 256, 200, 24); g.fill();
-    text(n, x + 128, 405, 104, "#ffc27a", 700, "center");
-    text(l.toUpperCase(), x + 128, 460, 30, "#a99b80", 700, "center");
+  const light = document.documentElement.dataset.look === "festival";
+  const K = light ? { base: "#F6EFE2", plate: "#FBF7EF", text: "#1E1914", text2: "#5C5248", teal: "#065F5B", line: "#D3C8B6", edge: "#C4A56A", tolex: "art/surfaces/tolex-cream.webp", tile: 256 }
+    : { base: "#141210", plate: "#1A1918", text: "#F6EEE0", text2: "#BEB4A4", teal: "#20E0D0", line: "#46423C", edge: "#D9C7A4", tolex: "art/surfaces/tolex-dark-levant.webp", tile: 320 };
+  try { await Promise.all(["700 112px Sora", "600 36px Sora", "600 30px Inter"].map(f => document.fonts.load(f))); } catch {}
+  const font = (w, size, fam = "Inter") => `${w} ${size}px ${fam === "Sora" ? '"Sora"' : '"Inter"'}, -apple-system, "Segoe UI", sans-serif`;
+  const text = (s, x, y, f, color, align = "left", spacing = 0) => { g.font = f; g.fillStyle = color; g.textAlign = align; if ("letterSpacing" in g) g.letterSpacing = `${spacing}px`; g.fillText(s, x, y); if ("letterSpacing" in g) g.letterSpacing = "0px"; };
+  const fit = (s, f, max) => { g.font = f; let t = s; while (t.length > 1 && g.measureText(t).width > max) t = t.slice(0, -2) + "…"; return t; };
+  const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = K.plate; g.fill(); g.lineWidth = 2; g.strokeStyle = K.line; g.stroke(); };
+  /* the tolex and its cream edge */
+  g.fillStyle = K.base; g.fillRect(0, 0, W, H);
+  const tol = await imageOf(K.tolex);
+  if (tol) { const t = document.createElement("canvas"); t.width = t.height = K.tile; t.getContext("2d").drawImage(tol, 0, 0, K.tile, K.tile); g.fillStyle = g.createPattern(t, "repeat"); g.fillRect(0, 0, W, H); }
+  g.beginPath(); g.roundRect(28, 28, W - 56, H - 56, 44); g.lineWidth = 4; g.strokeStyle = K.edge; g.stroke();
+  /* who: playing since, your name, your tour and fans */
+  const L = 80, R = W - 80;
+  text(`PLAYING SINCE ${p.since ? new Date(p.since).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase() : "TODAY"}`, L, 128, font(700, 26), K.teal, "left", 3.5);
+  /* the name shrinks to fit beside the guitarist (112 down to 64 px), and only a very long one is cut */
+  const who = cleanName(data.settings?.playerName) || "My playing";
+  let ns = 112; for (; ns > 64; ns -= 4) { g.font = font(700, ns, "Sora"); if (g.measureText(who).width <= 620) break; }
+  text(fit(who, font(700, ns, "Sora"), 620), L, 248, font(700, ns, "Sora"), K.text);
+  const now = nextStop(data), tour = TOURS.find(t => t.id === now?.tour) || [...TOURS].reverse().find(t => curriculumState(data).tours.find(x => x.id === t.id)?.state === "done");
+  text(fit(`${tour ? `Tour ${tour.number} · ${tour.name} · ` : ""}${num(fansNow(data))} fans`, font(600, 36, "Sora"), 640), L, 304, font(600, 36, "Sora"), K.text2);
+  /* your guitarist in a round frame, top right */
+  const cx = R - 130, cy = 200;
+  g.save(); g.beginPath(); g.arc(cx, cy, 130, 0, Math.PI * 2); g.fillStyle = K.plate; g.fill(); g.clip();
+  try { const im = await meCardImage(), w = 300, h = Math.round(w * im.naturalHeight / im.naturalWidth); g.drawImage(im, cx - w / 2, cy + 130 + 40 - h, w, h); } catch {}
+  g.restore(); g.beginPath(); g.arc(cx, cy, 130, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = K.edge; g.stroke();
+  /* the level bar */
+  const lv = levelOf(data);
+  text(`Level ${lv.level} · ${num(lv.into)} / ${num(lv.need)} XP`, L, 392, font(600, 28), K.text2);
+  g.fillStyle = K.line; g.beginPath(); g.roundRect(L, 410, R - L, 16, 8); g.fill();
+  g.fillStyle = K.teal; g.beginPath(); g.roundRect(L, 410, Math.max(16, (R - L) * Math.min(1, lv.into / lv.need)), 16, 8); g.fill();
+  /* the three tiles from Me */
+  const can = playableSongs(data), tw = (R - L) / 3;
+  box(L, 470, R - L, 190, 32);
+  g.fillStyle = K.line; g.fillRect(L + tw, 472, 2, 186); g.fillRect(L + 2 * tw, 472, 2, 186);
+  [[String(can.now), can.of ? `of ${can.of}` : "", "Songs"], [num(p.chords.length), "", "Chords"], [num(p.plays), "", "Plays"]].forEach(([n, of, l], i) => {
+    const mx = L + tw * i + tw / 2;
+    g.font = font(700, 84, "Sora"); const nw = g.measureText(n).width; g.font = font(600, 40, "Sora"); const ow = of ? g.measureText(` ${of}`).width : 0;
+    text(n, mx - (nw + ow) / 2, 590, font(700, 84, "Sora"), K.text); if (of) text(` ${of}`, mx - (nw + ow) / 2 + nw, 590, font(600, 40, "Sora"), K.text2);
+    text(l, mx, 632, font(600, 30), K.text2, "center");
   });
-  let y = 610;
-  const lines = [
-    p.streak > 1 && [`${p.streak}-day streak`, p.best > p.streak ? `best ${p.best}` : ""],
-    p.firsts[0] && [p.firsts[0].kind === "chord" ? `First ${p.firsts[0].name}` : `Nailed it: ${p.firsts[0].name}`, shortDay(p.firsts[0].at)],
-    p.changes[0] && [`${p.changes[0].a} to ${p.changes[0].b}`, `my most played change`],
-    p.keys[0] && [`Mostly in ${p.keys[0].key}`, p.tempo.avg ? `${Math.round(p.tempo.avg)} BPM on average` : ""]
-  ].filter(Boolean).slice(0, 3);
-  for (const [a, b] of lines) { text(a, 96, y, 58, "#f1e3c4", 600); if (b) text(b, 96, y + 50, 34, "#a99b80", 500); y += 125; }
-  /* the passport: a stamp per chord, barre chords in copper */
-  const stamps = p.chords.slice(-12);
-  if (stamps.length) {
-    text("CHORD PASSPORT", 96, y + 20, 30, "#b8935a", 700);
-    stamps.forEach((c, i) => {
-      const cx = 160 + (i % 6) * 152, cy = y + 120 + Math.floor(i / 6) * 135;
-      g.beginPath(); g.arc(cx, cy, 54, 0, Math.PI * 2); g.lineWidth = c.barre ? 6 : 3; g.strokeStyle = c.barre ? "#c8804f" : "rgba(184,147,90,.6)"; g.stroke();
-      text(c.name, cx, cy + 14, c.name.length > 4 ? 28 : c.name.length > 3 ? 34 : 44, c.barre ? "#eda27f" : "#f1e3c4", 700, "center");
-    });
-  }
-
+  /* the guitars you own, standing in a row */
+  const own = collectionOf(data), earned = own.filter(x => x.road).length;
+  box(L, 696, R - L, 330, 32);
+  text("GUITARS", L + 34, 742, font(700, 26), K.teal, "left", 3);
+  text(earned ? `${earned} earned` : "Your first guitar", R - 34, 742, font(600, 26), K.text2, "right");
+  const pics = (await Promise.all(own.slice(0, 5).map(x => imageOf(x.src)))).filter(Boolean), gh = 270;
+  const ws = pics.map(im => gh * im.naturalWidth / im.naturalHeight), gap = 46, total = ws.reduce((a, b) => a + b, 0) + gap * Math.max(0, pics.length - 1);
+  let gx = (W - total) / 2;
+  g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 14; g.shadowOffsetY = 10;
+  pics.forEach((im, i) => { g.drawImage(im, gx, 1026 - 8 - gh, ws[i], gh); gx += ws[i] + gap; });
+  g.restore();
+  /* two facts: your most played change and your newest chord */
+  const newest = [...p.chords].sort((a, b) => (b.first || 0) - (a.first || 0))[0];
+  const facts = [p.changes[0] && [`${p.changes[0].a} to ${p.changes[0].b}`, "My most played change"], newest && [newest.name, newest.first ? `Newest chord, ${shortDay(newest.first)}` : "Newest chord"]].filter(Boolean);
+  const fw = facts.length > 1 ? (R - L - 20) / 2 : R - L;
+  facts.forEach(([a, b], i) => { const x = L + i * (fw + 20); box(x, 1056, fw, 112, 26); text(fit(a, font(700, 40, "Sora"), fw - 60), x + 30, 1108, font(700, 40, "Sora"), K.text); text(b, x + 30, 1146, font(500, 26), K.text2); });
+  /* where to get Louie */
+  try { const lo = await louieCardImage(), lh = 72, lw = lh * lo.naturalWidth / lo.naturalHeight; g.drawImage(lo, L, 1196, lw, lh); text("Louie: Learn Guitar", L + lw + 18, 1244, font(700, 34, "Sora"), K.text); } catch { text("Louie: Learn Guitar", L, 1244, font(700, 34, "Sora"), K.text); }
+  text(location.host + location.pathname.replace(/index\.html$/, "").replace(/\/$/, ""), R, 1244, font(600, 26), K.text2, "right");
   const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
   const file = new File([blob], "my-playing.png", { type: "image/png" });
   try {
