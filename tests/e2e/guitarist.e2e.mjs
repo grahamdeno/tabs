@@ -149,3 +149,27 @@ test("painted-only: the profile share card mirrors the painting for a left-hande
     assert.equal(r.img, lefty ? 1 : 0, "the mirrored copy is the one drawn on the card");
   }
 });
+
+for (const theme of ["dark", "light"]) test(`5.21.0 (${theme}) the player card: the Road Ready look of the app, your name, tour, the guitars you own and where to get Louie`, { skip: skip() }, async t => {
+  const page = await phone(t, { ...LIB, songs: LIB.songs.map((s, i) => ({ ...s, playLog: { total: i === 0 ? 6 : 1, last: Date.now() - (i === 0 ? 1 : 40) * 86400e3, days: {} } })), me: { genre: "rock", who: "m" }, guitars: { seen: ["open"] }, settings: { ...LIB.settings, v: 6, theme, playerName: "Graham" } }, { home: true });
+  await page.waitForSelector("#rd-bubble, .rr-stats"); await hash(page, "#/you"); await page.waitForSelector("#pf-share", { state: "attached" });
+  await page.evaluate(() => {
+    window.__texts = []; window.__srcs = [];
+    const ft = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...r) { window.__texts.push(String(s)); return ft.call(this, s, ...r); };
+    const di = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (im, ...r) { if (im instanceof HTMLImageElement) window.__srcs.push(im.src); return di.call(this, im, ...r); };
+    HTMLCanvasElement.prototype.toBlob = function (cb) { if (this.width === 1080) window.__px = [...this.getContext("2d").getImageData(60, 60, 1, 1).data].slice(0, 3); cb(new Blob(["x"])); };
+    Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true });
+  });
+  await page.click("#pf-share");
+  await page.waitForFunction(() => /Saved the picture/.test(document.body.innerText));
+  const r = await page.evaluate(() => ({ texts: window.__texts, srcs: window.__srcs, px: window.__px }));
+  assert.ok(r.texts.includes("Graham"), "your name");
+  assert.ok(r.texts.some(s => /^Tour \d+ · .+ · [\d,]+ fans$/.test(s)), "your tour and fans");
+  assert.ok(r.texts.some(s => /^Level \d+ · /.test(s)), "the level");
+  for (const l of ["Songs", "Chords", "Plays", "GUITARS", "Louie: Learn Guitar"]) assert.ok(r.texts.includes(l), l);
+  assert.ok(!r.texts.some(s => /CHORD PASSPORT|Played with Louie/.test(s)), "the old card's words are gone");
+  assert.ok(r.srcs.some(s => /art\/guitars\/.+\.webp/.test(s)), "your guitars are drawn");
+  assert.ok(r.srcs.some(s => theme === "light" ? /tolex-cream/.test(s) : /tolex-dark/.test(s)), "the look's tolex");
+  const lum = r.px.reduce((a, b) => a + b, 0) / 3;
+  assert.ok(theme === "light" ? lum > 150 : lum < 90, `the card follows the look (${r.px})`);
+});
