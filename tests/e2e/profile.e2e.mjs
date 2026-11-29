@@ -121,15 +121,15 @@ for (const [label, theme] of [["dark", "dark"], ["light", "light"]]) {
     assert.deepEqual(order, ["rr-me-head", "rr-me-tiles", "rr-case-card", "rr-merch", "rr-places", "rr-rows", "pf-jumps", "rr-support-h", "rr-support"]);
     /* Milestones as plates; the same badges as before */
     /* 4.103.0 (agreed r10-06): Milestones is one row; the badges open in a sheet */
-    assert.match(await page.innerText("#pf-miles"), /Milestones\s*\d+ of 26/);
+    assert.match(await page.innerText("#pf-miles"), /Milestones\s*\d+ of 23/);
     assert.ok((await page.locator("#pf-miles").boundingBox()).height >= 52);
     await page.click("#pf-miles"); await page.waitForSelector(".ms-card");
-    assert.equal(await page.locator(".ms-card .pf-badge").count(), 26); assert.ok(await page.locator(".ms-card .pf-badge:not(.locked)").count() >= 1);
+    assert.equal(await page.locator(".ms-card .pf-badge").count(), 23); assert.ok(await page.locator(".ms-card .pf-badge:not(.locked)").count() >= 1);
     await page.click("#ms-x"); await page.waitForSelector(".ms-card", { state: "detached" });
     /* the rows and their destinations, each 52 px or taller, with a name; no streak or "you missed" copy */
-    for (const [id, href] of [["#pf-r-band", "#/band"], ["#pf-r-charts", "#/charts"], ["#pf-r-help", "#/settings/help"], ["#pf-r-support", "#/support"]]) assert.equal(await page.getAttribute(id, "href"), href, id);
+    for (const [id, href] of [["#pf-r-charts", "#/charts"], ["#pf-r-help", "#/settings/help"], ["#pf-r-support", "#/support"]]) assert.equal(await page.getAttribute(id, "href"), href, id);
     const rows = await page.$$eval(".rr-me .rr-row", rs => rs.map(r => ({ id: r.id, h: r.getBoundingClientRect().height, name: (r.getAttribute("aria-label") || r.innerText).trim(), chev: !!r.querySelector(".chev"), ic: !!r.querySelector(".more-ic svg") })));
-    assert.deepEqual(rows.map(r => r.id), ["pf-miles", "pf-r-band", "pf-r-charts", "pf-r-tune", "pf-share", "pf-r-help", "pf-r-support"]);
+    assert.deepEqual(rows.map(r => r.id), ["pf-miles", "pf-r-charts", "pf-r-tune", "pf-share", "pf-r-help", "pf-r-support"]);
     assert.match(await page.innerText("#pf-r-charts"), /^Charts and duels/);
     for (const r of rows) { assert.ok(r.h >= 52, `${r.id} is ${r.h} tall`); assert.ok(r.name && r.chev && r.ic, `${r.id}: a name, an icon and a chevron`); }
     assert.doesNotMatch(await page.innerText(".rr-me"), /you missed|missed a day|lost your streak|streak (lost|broken)/i);
@@ -184,7 +184,7 @@ test("Me polish: one stat bar, one places card, and the XP track lines up with t
   assert.deepEqual(lay.labels.map(l => l.t), ["Songs", "Chords", "Plays"]);
   for (const l of lay.labels) assert.ok(l.lines === 1 && !l.over, `${l.t} stays on one line`);
   assert.ok(lay.edge < 2, `XP track and the stat bar share a right edge (${lay.edge})`);
-  assert.deepEqual(lay.places, ["pf-miles", "pf-r-band", "pf-r-charts"]);
+  assert.deepEqual(lay.places, ["pf-miles", "pf-r-charts"]);
   assert.equal(lay.dots, 0, "no hollow milestone dots");
   assert.equal(lay.medal, true);
 });

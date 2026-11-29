@@ -1,4 +1,4 @@
-// The Road: core logic, Version 4's game: the Road, Tour quests, Charts, Your band, Rehearse, song duels, the Gig and the Merch table.
+// The Road: core logic, Version 4's game: the Road, Tour quests, Charts, Rehearse, song duels, the Gig and the Merch table.
 // Re-exported from core.js, so other files import it from there.
 import { DAY, TOUR_LEG, curriculumWon, toursWon, chordModel, curriculumBoxOpen, curriculumBoxesOpened, dayKey, heardMatch, isCurriculumBox, isObj, norm, playDays, playSongs, playsThisWeek, rewardsOn, shapeSteps, songChanges, streakOf } from "../core.js";
 import { chordShape, isChord, parseBlocks, transposeChord } from "./chords.js";
@@ -683,20 +683,9 @@ export function pickLook(kind, last, r = Math.random()) {
   const looks = CALLOUT_LOOKS[kind] || ["burst"], pool = looks.length > 1 ? looks.filter(x => x !== last) : looks;
   return pool[Math.floor(r * pool.length) % pool.length];
 }
-/* Your band celebrates (#80): only friends who've joined; some kinds have their own (Beat for combos,
-   Lola for chords, Metro for levels, Tilly for lessons); otherwise one of the band, not the last one shown. */
-const CALLOUT_CAST = { combo: "beat", chord: "lola", level: "metro", lesson: "tilly" };
-export function castFor(data, kind, last, r = Math.random(), who = null) {
-  const joined = bandState(data).joined.map(b => b.id);
-  if (who && joined.includes(who)) return who;
-  const own = CALLOUT_CAST[kind];
-  if (own && joined.includes(own) && own !== last) return own;
-  const pool = joined.length > 1 ? joined.filter(x => x !== last) : joined;
-  return pool.length ? pool[Math.floor(r * pool.length) % pool.length] : null;
-}
 /* p is profileOf(data): the journal's numbers (chords, best streak, songs got, tune-ups) */
 export function badgesOf(data, p) {
-  const shows = data.gig?.shows || 0, ring = venueOf(lifetimePlays(data)).ring, band = bandState(data);
+  const shows = data.gig?.shows || 0, ring = venueOf(lifetimePlays(data)).ring;
   const won = (data.duels?.list || []).some(d => duelWon(d) === true), promoted = (data.charts?.records || []).length > 0;
   const b = (id, top, lab, kind, got) => ({ id, top, lab, kind, got: !!got });
   const all = [
@@ -707,43 +696,9 @@ export function badgesOf(data, p) {
     b("writer", "1st", "SONG WRITTEN", "song", (data.songs || []).some(x => x.sketch)), /* 4.74.0: Sing it */
     b("got1", "1st", "SONG GOT", "song", p.got >= 1), b("got10", "10", "SONGS GOT", "song", p.got >= 10),
     b("openmic", VENUES[1].toUpperCase(), "REACHED", "venue", ring >= 1), b("coffee", "CAFE", "REACHED", "venue", ring >= 2), b("club", VENUES[3].toUpperCase(), "REACHED", "venue", ring >= 3),
-    b("band1", "1st", "BAND MEMBER", "band", band.joined.length >= 1), b("drums", "BEAT", "ON DRUMS", "band", band.joined.some(x => x.id === "beat")), b("band18", "ALL", "FULL BAND", "band", band.joined.length >= BAND.length),
     b("promoted", "UP", "PROMOTED", "chart", promoted), b("duel", "WIN", "SONG DUEL", "chart", won), b("tune10", "10", "TUNE-UPS", "streak", p.tune.sessions >= 10)
   ];
   return { all, got: all.filter(x => x.got) };
-}
-
-// ---------- Your band (4.7.0): Louie's friends join as you play ----------
-// Each friend joins after a number of songs played through (lifetime plays). Beat (drums) plays behind
-// you in gigs once he's joined, unless Settings or the Band tab turn that off (Bex's bass went in 4.42.0).
-export const BAND = [
-  ["lola", 1], ["tilly", 3], ["beat", 6, "drums"], ["metro", 10], ["bex", 15], ["jax", 20], ["milo", 26], ["pip", 32], ["key", 40],
-  ["strap", 48], ["slide", 56], ["shaker", 65], ["pickup", 75], ["humb", 85], ["reverb", 95], ["triangle", 110], ["whammy", 125], ["looper", 140],
-  ["clip", 160], ["vial", 180], ["bottle", 200], /* 4.37.0: Graham's art, 2026-10-22 */
-  ["gigbag", 225], ["kazo", 250], ["tuk", 275], ["capo", 300], ["spool", 330], ["peg", 360] /* 4.38.0 */
-].map(([id, at, plays]) => ({ id, at, ...(plays ? { plays } : {}) }));
-export function bandState(data) {
-  const plays = lifetimePlays(data), seen = new Set(data.band?.seen || []);
-  const members = BAND.map(b => ({ ...b, joined: plays >= b.at, fresh: plays >= b.at && !seen.has(b.id) }));
-  const next = members.find(b => !b.joined) || null;
-  return { plays, members, joined: members.filter(b => b.joined), next: next && { ...next, more: next.at - plays } };
-}
-/* who has joined since you last looked; marks them met */
-export function bandMeet(data) {
-  const st = bandState(data), fresh = st.members.filter(b => b.fresh);
-  if (fresh.length) { const b = data.band || (data.band = { seen: [] }); b.seen = [...new Set([...(b.seen || []), ...fresh.map(x => x.id)])]; }
-  return fresh;
-}
-/* the parts your band plays in a gig: drums once Beat has joined */
-export function bandParts(data) {
-  if (data.settings?.bandPlays === false) return {};
-  const st = bandState(data), has = id => st.joined.some(b => b.id === id);
-  return { drums: has("beat") };
-}
-export function cleanBand(raw) {
-  if (!isObj(raw)) return null;
-  const seen = (Array.isArray(raw.seen) ? raw.seen : []).filter(id => BAND.some(b => b.id === id));
-  return seen.length ? { seen } : null;
 }
 
 // ---------- Rehearse (4.8.0): the soundcheck and the changes you dropped ----------

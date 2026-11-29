@@ -15,13 +15,12 @@
 // playing (not dragged past, not paused); see gigStart in core/game.js and docs/NO-CATCH-PLAN.md.
 // At the end: Show complete, under the backdrop you wear (4.66.0, Change picks another you own), with the bonus fans,
 // tips, the crowd, the song's stars, the song you played and Encore (play it again for double bonus fans).
-import { roadPath, venueNow, guitarShown, COMBO_STEPS, KNOW_PLAYS, STAR_NAMES, roadNote, gigStart, showPlayed, showPaused, showWhole, catchTargets, catchStart, catchAt, catchClose, gigCrowd, knownChords, gigDone, questsSettle, bandParts, bandMeet, streakOf, playSongs, playableSongs, merchTip, Tabs } from "./core.js";
+import { roadPath, venueNow, guitarShown, COMBO_STEPS, KNOW_PLAYS, STAR_NAMES, roadNote, gigStart, showPlayed, showPaused, showWhole, catchTargets, catchStart, catchAt, catchClose, gigCrowd, knownChords, gigDone, questsSettle, streakOf, playSongs, playableSongs, merchTip, Tabs } from "./core.js";
 import { backdropBanner, backdropsOwned, wearBackdrop } from "./merch.js";
 import { esc, icon, onLeave, haptic } from "./ui.js";
 import { guitarSVG, guitarPic } from "./fretboard.js";
 import { showCallout, data, diag, scroll, viewing, startScroll, stopScroll, loopFactor, gigHooks, go, chordSVG, homeHooks, redraw, markUsed } from "./app.js";
 import { louie } from "./louie.js";
-import { friend, FRIENDS } from "./friends.js";
 import { where, sections, stageStart, stageClear, stageTick } from "./stage.js";
 import { gigDoneHere, gigFrame, gigOpen, gigPaused, gigResumed, hideStrip } from "./opening.js";
 
@@ -237,7 +236,6 @@ export function openGig(song, opts = {}) {
   stageStart();
   document.body.classList.add("gigging");
   gigHooks.on = true;
-  gigHooks.band = bandParts(data); /* Your band (4.7.0): drums once Beat has joined */
   gigHooks.credited = () => { if (gig === g) g.credited = true; };
   gigHooks.stopped = () => { if (gig !== g) return; if (g.credited) showComplete(); else if (!g.leaving) paused(true); };
   gigHooks.resume = () => { if (gig === g) resume(); };
@@ -302,7 +300,7 @@ export function closeGig(quiet = false) {
   document.body.classList.remove("gigging");
   hideStrip();
   $("gg-say")?.remove(); document.body.classList.remove("held");
-  gigHooks.on = false; gigHooks.held = false; gigHooks.band = null; gigHooks.credited = null; gigHooks.stopped = null; gigHooks.resume = null; gigHooks.leave = null;
+  gigHooks.on = false; gigHooks.held = false; gigHooks.credited = null; gigHooks.stopped = null; gigHooks.resume = null; gigHooks.leave = null;
   document.querySelector(".menu.tools")?.remove();
   if (!quiet && g.from === "road") go("#/");
 }
@@ -335,7 +333,6 @@ function showComplete() {
   const full = !g.slowed;
   const { fans, tips, stretch, stars, starFans, request, battle, cover, doubled } = gigDone(data, g.song.id, g.score, g.encore, Date.now(), { song: g.song, full });
   const earned = questsSettle(data); /* Tour quests: tonight's setlist and the month's tour */
-  const joined = bandMeet(data); /* Your band: who joined with this show */
   const tip = merchTip(data); /* the Merch table (4.14.0): something you can now afford, said once */
   const opened = gigDoneHere(); /* Opening night's last step */
   if (opened) g.from = "road";
@@ -358,7 +355,6 @@ function showComplete() {
       <p>Played <b>${g.score.played}</b> chord change${g.score.played === 1 ? "" : "s"}${g.score.best >= 3 ? `, best run <b>${g.score.best}</b>` : ""}${whole ? ", <b>no pausing</b>" : ""}</p>
       ${why.length ? `<p>Stretch pay: ${why.join(", ")}. <b>${stretch.k}x</b> bonus fans</p>` : ""}
       ${battle ? `<p>${battle.result === "won" ? `Rival battle: you played it start to finish and passed <b>${esc(battle.rival)}</b>. <b>+30 XP, +40 fans</b>` : `Rival battle: ${esc(battle.rival)} held on. Play it start to finish at full speed without pausing to pass them`}</p>` : ""}
-      ${joined.map(f => { const n = FRIENDS.find(x => x.id === f.id)?.name || f.id; return `<p><b>${esc(n)} joined your band!</b></p>`; /* 4.69.0: Beat joins, but isn't playing for now */ }).join("")}
       ${doubled !== undefined ? `<p>Double set: <b>2x XP</b> on this show. ${doubled ? `${doubled} more to go.` : "That was the last one."}</p>` : ""}
       ${cover ? `<p>Cover quest done: you learned a song you love. <b>3x bonus fans</b></p>` : ""}
       ${request ? `<p>Request line: a fan asked for this one. <b>2x bonus fans</b></p>` : ""}
@@ -403,7 +399,7 @@ function showComplete() {
   } else g.el.innerHTML = `<div class="gc">
     <div class="gc-hero" id="gc-hero">${backdropBanner(backdropsOwned().find(x => x.on)?.id)}
       <div class="gc-conf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      ${joined.length ? `<div class="gc-join">${joined.map(f => friend(f.id, { size: 120, mood: "cheer" })).join("")}${louie("cheer", { pose: "hornsUp", size: 120 })}</div>` : louie("cheer", { pose: "hornsUp", size: 170 })}
+      ${louie("cheer", { pose: "hornsUp", size: 170 })}
       <button class="gc-bdc" id="gc-bdc" aria-haspopup="true">${icon("image")}<span>${esc(backdropsOwned().find(x => x.on)?.name || "Basement")} · Change</span></button>
     </div>
     <div class="gc-bds" id="gc-bds" role="group" aria-label="Backdrops you own" hidden></div>
@@ -417,14 +413,13 @@ ${details}
     </div></div>`;
   /* 4.66.0: Continue stays on the song page; its Back goes to where the show was started from */
   $("gc-go").onclick = () => { closeGig(true); if (opened) { homeHooks.openDrawer = false; go("#/"); } else redraw?.(); }; /* Opening night's end goes on to the Road */
-  /* 4.71.0: what the show paid bursts in, POW, one at a time: fans, tips, a band member, the streak. Through the
+  /* 4.71.0: what the show paid bursts in, POW, one at a time: fans, tips, the streak. Through the
      app's callout, so they queue with the new-chord one instead of landing on top of it */
   setTimeout(() => {
     if (gig !== g) return;
     showCallout({ kind: "earn", pow: "POW!", word: "FANS", big: `+${totalFans}` });
     showCallout({ kind: "earn", pow: "KA-CHING!", word: "TIPS", big: `+$${tips}` });
-    if (joined[0]) showCallout({ kind: "join", word: "JOINED YOUR BAND", big: FRIENDS.find(x => x.id === joined[0].id)?.name || joined[0].id, who: joined[0].id });
-    else if (st.days >= 2) showCallout({ kind: "earn", pow: "ROCK ON!", word: "GIG STREAK", big: `${st.days} nights` });
+    if (st.days >= 2) showCallout({ kind: "earn", pow: "ROCK ON!", word: "GIG STREAK", big: `${st.days} nights` });
   }, 500);
   $("gc-merch")?.addEventListener("click", () => { closeGig(true); go("#/merch"); });
   /* 4.66.0: the backdrop you wear is the banner; Change lists the ones you own, and the merch table */

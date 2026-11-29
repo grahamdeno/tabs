@@ -20,7 +20,7 @@ const shown = (page, sel) => page.evaluate(async sel => {
 test("Louie is the tweed picture on real screens, in all four looks, and every picture loads", { skip: skip() }, async t => {
   for (const look of ["dark", "light", "green", "headliner"]) {
     const page = await phone(t, libWith(look));
-    for (const [h, sel] of [["#/support", ".sp-hero"], ["#/band", ".bd-head"], ["#/tour", ".tq-head"], ["#/support", ".sp-hero"]]) {
+    for (const [h, sel] of [["#/support", ".sp-hero"], ["#/tour", ".tq-head"], ["#/support", ".sp-hero"]]) {
       await page.evaluate(h => { location.hash = h; }, h);
       await page.waitForSelector("#app svg.louie");
       const l = await shown(page, "#app");

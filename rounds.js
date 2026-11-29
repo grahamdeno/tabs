@@ -214,7 +214,7 @@ function listen(r) {
   if (open) {
     r.spec.getFloatFrequencyData(r.db);
     const cr = chromaOf(r.db, ctx.sampleRate, r.spec.fftSize);
-    if (cr) for (const p of r.pending) { const f = strumFit(cr, r.song.capoUp ? transposeChord(r.plan.strums[p.id].chord, r.song.capoUp) : r.plan.strums[p.id].chord); if (f != null && f > p.best) p.best = f; }
+    if (cr) for (const p of r.pending) { const f = strumFit(cr, r.song?.capoUp ? transposeChord(r.plan.strums[p.id].chord, r.song.capoUp) : r.plan.strums[p.id].chord); if (f != null && f > p.best) p.best = f; }
   }
   r.pending = r.pending.filter(p => {
     if (now < p.until) return true;

@@ -71,7 +71,7 @@ export function rrStats() {
     <button id="h-tips" class="h-tips" aria-label="${n(tips)} dollars in tips. Open the Merch table">${ST_ICON.tips}<span>$${n(tips)}</span></button>
   </div>`;
 }
-/* the stats at the top of Rehearse, Tour, Charts and Your band: the Road's one-row header in Dark and Light (design pass,
+/* the stats at the top of Rehearse, Tour and Charts: the Road's one-row header in Dark and Light (design pass,
    2026-11-19), the labelled stat bar in Green Room and Headliner. bindStatBar binds either. */
 export const pageStats = () => ["neon", "festival"].includes(document.documentElement.dataset.look) ? rrStats() : statBar();
 export function bindStatBar() {
@@ -173,6 +173,6 @@ export function openMore() {
   $("m-tune").onclick = () => { close(); openTuner("standard", () => { const r = route().name; if (TABBED.has(r)) paintTabs(tabFor(r)); }); };
 }
 
-/* which pages show the tab bar, and which tab each one lights. Songbook is a tab; Your band, Charts, the Merch table and Support are reached from Me, so Me stays lit on them. */
-export const TABBED = new Set(["road", "library", "tour", "playmap", "practice", "you", "charts", "band", "merch", "support"]);
-export const tabFor = name => ({ library: "songbook", practice: "rehearse", you: "me", charts: "me", band: "me", merch: "me", support: "me", playmap: "road" })[name] || name;
+/* which pages show the tab bar, and which tab each one lights. Songbook is a tab; Charts, the Merch table and Support are reached from Me, so Me stays lit on them. */
+export const TABBED = new Set(["road", "library", "tour", "playmap", "practice", "you", "charts", "merch", "support"]);
+export const tabFor = name => ({ library: "songbook", practice: "rehearse", you: "me", charts: "me", merch: "me", support: "me", playmap: "road" })[name] || name;
