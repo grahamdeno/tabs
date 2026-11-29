@@ -57,7 +57,7 @@ sees, and what teaches them anything.
 | Charts | Nine computer players already scoring, a Battle on day one | On screen | **Day one shows a full league and a rival battle before one song is played** |
 | Band | 0 of 27, silhouettes | On screen | The first silhouette read "1 SONGS" (fixed in 4.39.2) |
 | Rehearse | Today's lesson and Your changes from a song never played | On screen | Fine, if a little early |
-| Me | Rows: Your band, Charts and duets, Merch table, Tuner, Support Louie; a Settings gear at the top right (Road Ready 04; the More sheet is gone) | | The Songbook is a tab now, so nothing hides in a sheet |
+| Me | Rows: Charts and duets, Merch table, Tuner, Support Louie; a Settings gear at the top right (Road Ready 04; the More sheet is gone) | | The Songbook is a tab now, so nothing hides in a sheet |
 | Your profile | Garage, level 1, 0 of 25 badges | On screen | Fine |
 | Merch table | Louie: "Play a few shows and come back. The fans pay for all of this." | On screen | **Good model**: Louie explains the page in one line. Every new page should have this |
 | Map | Rivals' corners, "Plant your flag on a real map", "Pull up for your scene" | On screen | Fine |
@@ -306,7 +306,7 @@ Achievement callouts (4.44.0) teach themselves: they appear when something is ea
 | 6 | Play together | Both phones listen for one clap | Song tab > Play together | The sheet says it | Fine as is |
 | 7 | Merch | Rain check works on its own when you miss a night | Buy it | The buy toast says it | Fine as is |
 | 8 | Profile | Share your card makes a picture | The button | Visible | No tip |
-| 9 | Me | Charts, Your band, the Merch table, the Tuner and Support Louie are rows on Me; Settings is the gear (Road Ready 04) | Me > the row, or the gear | Visible | No tip |
+| 9 | Me | Charts, the Merch table, the Tuner and Support Louie are rows on Me; Settings is the gear (Road Ready 04) | Me > the row, or the gear | Visible | No tip |
 
 ## Suggested releases (for Graham to choose)
 
@@ -325,7 +325,6 @@ The tab bar has five tabs: Road, Songbook, Rehearse, Tour and Me. The More sheet
 | Was | Now |
 |---|---|
 | Tab: Charts | Me > Charts and duets (`#/charts` still works; its back button returns to Me) |
-| Tab: Your band | Me > Your band (`#/band`; back returns to Me) |
 | More > Settings | The gear at the top right of Me (`#/settings`; back returns to Me) |
 | More > Tuner and its pink dot | Me > Tuner, and the dot on the Me tab. The tuner is still on the song screen. No Tune button on the Road |
 | More > Songbook | The Songbook tab (`#/library`) |

@@ -1945,7 +1945,6 @@ h2, .label, .sheet .sec { font-family: var(--display); }
 
 :root:is([data-look="neon"], [data-look="headliner"]) .louie .lv-rim { opacity: .35; }
 /* not where he stands on a bright card in a dark look (the Band and Tour headers): the rim is for dark surfaces */
-:root:is([data-look="neon"], [data-look="headliner"]) :is(.bd-head, .tq-head) .louie .lv-rim { opacity: 0; }
 /* Louie is one picture (art/louie/v4, the tweed Louie; Graham, 2026-11-19) in every look and on every surface. The earlier
    rules that chose between light, dark, blue and drawn Louies went with them. */
 
@@ -2636,30 +2635,7 @@ body.gigging .menu.tools { z-index: 60; }
    Your band (4.7.0): Louie's friends, joining as you play
    ========================================================================== */
 .bd { padding-bottom: calc(var(--tabs) + 24px); }
-.bd-head { display: flex; align-items: center; gap: 10px; margin: 10px -20px 0; padding: 14px 20px; background: var(--g-solo); color: #14213D; }
-.bd-head > div { flex: 1; }
-.bd-head h1 { margin: 0; font: 700 28px var(--display); }
-.bd-head small { font: 800 13px var(--sans); letter-spacing: .06em; opacity: .75; }
-.bd-head .louie { width: 92px; height: auto; }
-.bd-next { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 2px solid var(--rim); box-shadow: 0 4px 0 var(--rim); }
-.bd-nt { flex: 1; min-width: 0; }
-.bd-nt small { font: 800 12px var(--sans); letter-spacing: .08em; color: var(--muted); }
-.bd-nt p { margin: 2px 0 0; font: 700 15px/1.35 var(--sans); color: var(--fg); }
-.bd-sil { filter: brightness(0) opacity(.22); }
-:root:is([data-look="neon"], [data-look="headliner"]) .bd-sil { filter: brightness(0) invert(1) opacity(.18); }
-.bd-set { margin: 14px 0 0; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 2px solid var(--rim); display: flex; align-items: center; gap: 10px; }
-.bd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.bd-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 10px; border-radius: 18px; background: var(--card); border: 2px solid var(--rim); box-shadow: 0 4px 0 var(--rim); color: var(--fg); }
-.bd-card b { font: 700 15px var(--display); }
-.bd-card small { font: 800 12px var(--sans); letter-spacing: .06em; color: var(--muted); }
-.bd-card .bd-part { color: var(--accent-deep); }
-:root:is([data-look="neon"], [data-look="headliner"]) .bd-card .bd-part { color: var(--accent-ink); }
-.bd-card.locked { border-style: dashed; box-shadow: none; background: transparent; }
-.bd-card.fresh { border-color: var(--fans); box-shadow: 0 4px 0 var(--fans-deep); animation: bd-pop .5s cubic-bezier(.3,1.5,.5,1); }
 @keyframes bd-pop { from { transform: scale(.8); } }
-@media (prefers-reduced-motion: reduce) { .bd-card.fresh { animation: none; } }
-.gc-join { display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
-.gc-join .louie { width: 120px; }
 /* ==========================================================================
    Rehearse (4.8.0): the soundcheck and skill work
    ========================================================================== */
@@ -3014,9 +2990,6 @@ body.gigging .ask { z-index: 66; }
 .pf-badge.locked { background: var(--card); box-shadow: none; color: var(--muted); }
 .pf-allbadges { margin-top: 10px; } .pf-allbadges > summary { list-style: none; min-height: 44px; display: flex; align-items: center; justify-content: center; font: 700 15px var(--display); color: var(--accent-ink); cursor: pointer; }
 .pf-allbadges > summary::-webkit-details-marker { display: none; }
-.pf-band { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 12px; border: 0; border-radius: 20px; background: var(--card); color: inherit; min-height: 72px; }
-.pf-band .friend { width: 52px; height: 52px; flex: none; }
-.pf-band-more { width: 52px; height: 52px; border-radius: 16px; border: 3px dashed var(--muted); display: grid; place-items: center; font: 700 18px var(--display); color: var(--muted); flex: none; margin-left: auto; }
 .pf-duel { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px 14px; margin-bottom: 8px; }
 .pf-duel > div { flex: 1; display: flex; flex-direction: column; } .pf-duel > div b { font: 700 17px var(--display); } .pf-duel small { color: var(--muted); font-weight: 700; }
 .pf-duel > span { font: 700 24px var(--display); color: var(--muted); } .pf-duel > span b { color: var(--fg); } .pf-duel > span b.up { color: var(--accent-ink); }
@@ -3723,8 +3696,7 @@ html:has(> body.searching), body.searching { overscroll-behavior: none; }
 .co-badge small { font: 800 15px var(--sans); letter-spacing: .12em; color: var(--accent-ink); text-transform: uppercase; }
 .co-badge b { font: 700 58px/1 var(--display); color: #fff; -webkit-text-stroke: 3px var(--card); paint-order: stroke fill; text-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 70%, #000); }
 .co-cast { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 2px; margin-top: -4px; }
-.co-cast > svg, .co-cast .co-friend { animation: co-hop .5s .15s cubic-bezier(.3,1.6,.5,1) both; }
-.co-cast .co-friend { animation-delay: .25s; }
+.co-cast > svg { animation: co-hop .5s .15s cubic-bezier(.3,1.6,.5,1) both; }
 .co-fx { position: absolute; z-index: 1; left: 50%; top: 50%; width: 0; height: 0; }
 /* looks: bolt (a lightning bolt through the badge), rays (light turning behind it), burst (bits flying out),
    stamp (it lands like a passport stamp), light (a stage light from above), flip (it turns over like a badge) */
@@ -4421,8 +4393,6 @@ body.covered .gc-tile b { background: rgba(20, 18, 24, .82); color: #FFFFFF; }
    white on #0B6F71 5.95, #CDEBEB on #0B6F71 4.73, white on #7A2E8E 8.05, #E9D5F2 on #7A2E8E 5.85, white on #8A47F5 4.88. */
 :root[data-look="green"] { --banner: #0B6F71; --banner-deep: #08585A; }
 :root[data-look="green"] .mc-price:not(.short) { background: #0B6F71; box-shadow: 0 3px 0 #08585A; color: #fff; }
-:root[data-look="green"] .bd-head { color: #fff; }
-:root[data-look="green"] .bd-head small { opacity: 1; color: #E9D5F2; }
 :root[data-look="headliner"] .ch-btl, :root[data-look="headliner"] .ch-go:not(.done), :root[data-look="headliner"] .tq-req { color: #fff; }
 
 /* ---------- Readability (4.89.0, docs/READABILITY-PLAN.md) ---------- */
@@ -4973,44 +4943,7 @@ body.tabbed:not(.is-home) .app:has(> .dock) { padding-bottom: calc(var(--tabs) +
 .panel.de-sheet.bd { padding-bottom: 0; }
 .bd .pbody { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; }
 .bd .pbody > * { flex: none; }
-.bd-x { flex: none; width: 44px; height: 44px; border: 2px solid var(--rim); border-radius: 14px; background: transparent; color: var(--fg); font: 700 24px/1 var(--sans); }
-.bd-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.bd-top h2 { margin: 0; font: 700 20px var(--display); }
-.bd-case { display: grid; place-items: center; height: 220px; overflow: hidden; padding: 8px; border: 2px solid var(--rim); border-radius: 18px; background: color-mix(in srgb, var(--card) 92%, #000); }
-.bd-case img { height: 202px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
-.bd-one { margin: 0; text-align: center; font: 700 15px var(--display); }
-.bd-legs, .bd-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-.bd-leg, .bd-tab { flex: none; min-height: 44px; padding: 8px 14px; border: 2px solid var(--rim); border-radius: 22px; background: transparent; color: var(--fg); font: 700 14px var(--sans); white-space: nowrap; }
-.bd-leg.on, .bd-tab.on { border-color: var(--strings); background: var(--tabs-on); }
-.bd-sws, .bd-seg, .bd-dots { display: flex; flex-wrap: wrap; gap: 10px; }
-.bd-sw { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 64px; min-height: 44px; padding: 4px; border: 2px solid transparent; border-radius: 14px; background: transparent; color: var(--fg); font: 700 12px var(--sans); text-align: center; }
-.bd-sw small { font: 700 12px var(--sans); line-height: 1.2; overflow-wrap: anywhere; }
-.bd-sw small b { display: block; color: var(--fg-2); }
-.bd-chip { display: block; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--rim); }
-.bd-sw.on { border-color: var(--strings); }
-.bd-sw.locked .bd-chip { filter: grayscale(.8) brightness(.55); }
-.bd-sw.locked { color: var(--muted); }
-.bd-lk { position: absolute; top: 4px; left: 50%; width: 44px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; color: #fff; }
-.bd-lk svg { width: 20px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
-.bd-sw.wide { min-width: 96px; min-height: 44px; padding: 8px 12px; border-color: var(--rim); border-radius: 22px; align-content: center; grid-auto-flow: column; gap: 6px; }
-.bd-sw.wide.on { border-color: var(--strings); background: var(--tabs-on); }
-.bd-sw.wide .bd-lk { position: static; transform: none; width: 18px; height: 18px; }
-.bd-sw.wide .bd-lk svg { width: 16px; height: 16px; }
-.bd-note, .bd-tips, .bd-short { margin: 0; font: 600 13px var(--sans); color: var(--muted); }
-.bd-long { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 4px; font: 700 15px var(--sans); }
-.bd-long input { position: absolute; right: 0; top: 50%; width: 52px; height: 44px; margin: 0; transform: translateY(-50%); opacity: 0; }
-.bd-knob { flex: none; position: relative; width: 52px; height: 30px; border-radius: 15px; border: 2px solid var(--rim); background: transparent; }
-.bd-knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); }
-.bd-long input:checked + .bd-knob { border-color: var(--strings); background: var(--tabs-on); }
-.bd-long input:checked + .bd-knob::after { left: 25px; background: var(--strings); }
-.bd-long input:focus-visible + .bd-knob, .bd-sw:focus-visible, .bd-tab:focus-visible, .bd-leg:focus-visible { outline: 3px solid var(--strings); outline-offset: 2px; }
 .bd .pfoot { border-top: 2px solid var(--rim); }
-.bd-acts { display: grid; gap: 6px; justify-items: stretch; }
-.bd-acts .btn { min-height: 48px; }
-.bd-short { text-align: center; }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-sw.on, :root:is([data-look="neon"], [data-look="festival"]) .bd-leg.on, :root:is([data-look="neon"], [data-look="festival"]) .bd-tab.on { border-color: var(--rr-amber-text); }
-:root:is([data-look="neon"], [data-look="festival"]) :is(.bd-note, .bd-tips, .bd-short, .mc-build-t small) { color: var(--rr-text-2); }
-@media (prefers-reduced-motion: no-preference) { .bd-knob::after { transition: left .15s; } }
 
 /* ---- Road Ready 9a, painted necks (docs/guitars/NECK-DESIGN.md, TAP-AREAS.md): the whole painted guitar with the stops in its own fret spaces ---- */
 .rd-neck.road .rr-hit { position: absolute; left: 0; right: 0; z-index: 2; background: transparent; } /* invisible: decides which stop a pointer tap selects (road.js, roadHit) */
@@ -5404,9 +5337,6 @@ body.tabbed:not(.is-home) .app:has(> .dock) { padding-bottom: calc(var(--tabs) +
 :root:is([data-look="neon"], [data-look="festival"]) .ch-go.done,
 :root:is([data-look="neon"], [data-look="festival"]) .ch-gobtn,
 :root:is([data-look="neon"], [data-look="festival"]) .bt-av,
-:root:is([data-look="neon"], [data-look="festival"]) .bd-next,
-:root:is([data-look="neon"], [data-look="festival"]) .bd-card,
-:root:is([data-look="neon"], [data-look="festival"]) .bd-card.fresh,
 :root:is([data-look="neon"], [data-look="festival"]) .rh-sc,
 :root:is([data-look="neon"], [data-look="festival"]) .rh-sc.done,
 :root:is([data-look="neon"], [data-look="festival"]) .rh-sc .rh-go,
@@ -5550,13 +5480,15 @@ body.tabbed:not(.is-home) .app:has(> .dock) { padding-bottom: calc(var(--tabs) +
    One quiet header (the Road's stats), tolex cards with a 1 px hairline, amber only for the one thing to do, hairline progress bars,
    the type scale for titles and captions. No candy banners (cyan, lime, navy, orange) and no gift-box pink. */
 :root:is([data-look="neon"], [data-look="festival"]) .tq-top { margin: 0; height: 44px; }
+/* 5.20.0 (Graham, 2026-11-28): the stats sit at the same height on every page as on the Tour. The Tour's page has no top gap above
+   them (padding var(--safe-t)); the other pages keep .app's 18px, so the row starts 18px higher there to match. */
+:root:is([data-look="neon"], [data-look="festival"]) .app > :first-child > .tq-top:first-child,
+:root:is([data-look="neon"], [data-look="festival"]) .app > :first-child > .head:first-child { margin-top: -18px; }
 :root:is([data-look="neon"], [data-look="festival"])[data-ax] .tq-top { height: auto; }
-:root:is([data-look="neon"], [data-look="festival"]) :is(.ch, .bd) > .head + .tq-top { margin-top: -44px; padding-left: 52px; } /* Back and the stats share one row */
-:root:is([data-look="neon"], [data-look="festival"]) :is(.tq-head, .ch-head, .bd-head) {
+:root:is([data-look="neon"], [data-look="festival"]) .ch > .head + .tq-top { margin-top: -48px; padding-left: 52px; } /* Back and the stats share one row (5.20.0: from the top of the row, so the stats sit where they do on the Tour) */
+:root:is([data-look="neon"], [data-look="festival"]) :is(.tq-head, .ch-head) {
   margin: var(--sp-3) 0 0; padding: var(--sp-4); border: 1px solid var(--rr-hairline); border-radius: var(--r-card); background: var(--rr-card); color: var(--rr-text); box-shadow: var(--rr-lift); }
 :root:is([data-look="neon"], [data-look="festival"]) .tq-head { border-bottom: 1px solid var(--rr-hairline); overflow: visible; }
-:root:is([data-look="neon"], [data-look="festival"]) :is(.tq-ht h1, .ch-head h1, .bd-head h1, .rh-h1) { font: var(--type-title-w) var(--type-title) / 1.15 var(--display); color: var(--rr-text); letter-spacing: -.005em; }
-:root:is([data-look="neon"], [data-look="festival"]) :is(.tq-ht small, .ch-head small, .bd-head small) { font: var(--type-caption-w) var(--type-caption) / 1.3 var(--sans); letter-spacing: var(--type-caption-ls); color: var(--rr-amber-text); opacity: 1; }
 :root:is([data-look="neon"], [data-look="festival"]) .tq-louie { top: -6px; right: 4px; }
 :root:is([data-look="neon"], [data-look="festival"]) .tq-louie .louie { width: 88px; }
 :root:is([data-look="neon"], [data-look="festival"]) :is(.tq-goal, .tq-cover) { margin-top: var(--sp-5); padding: var(--sp-4); border: 1px solid var(--rr-hairline); border-radius: var(--r-plate); background: var(--rr-mesh); color: var(--rr-text); box-shadow: none; }
@@ -5612,15 +5544,6 @@ body.tabbed:not(.is-home) .app:has(> .dock) { padding-bottom: calc(var(--tabs) +
 :root:is([data-look="neon"], [data-look="festival"]) .ch-zone { font: var(--type-caption-w) var(--type-caption) / 1.3 var(--sans); letter-spacing: var(--type-caption-ls); color: var(--rr-amber-text); }
 :root:is([data-look="neon"], [data-look="festival"]) .ch-zone::before, :root:is([data-look="neon"], [data-look="festival"]) .ch-zone::after { border-top-width: 1px; }
 /* Your band */
-:root:is([data-look="neon"], [data-look="festival"]) .bd-head .louie { width: 80px; }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-next, :root:is([data-look="neon"], [data-look="festival"]) .bd-set { margin-top: var(--sp-4); border: 1px solid var(--rr-hairline); border-radius: var(--r-card); background: var(--rr-card); box-shadow: var(--rr-lift); }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-nt small { font: var(--type-caption-w) var(--type-caption) / 1.3 var(--sans); letter-spacing: var(--type-caption-ls); color: var(--rr-text-2); }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-nt p { font: var(--type-callout-w) var(--type-callout) / 1.35 var(--sans); }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-grid { gap: var(--sp-2); }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-card { border: 1px solid var(--rr-hairline); border-radius: var(--r-card); background: var(--rr-card); box-shadow: var(--rr-lift); }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-card.locked { border: 1px solid var(--rr-hairline); background: transparent; box-shadow: inset 0 1px 3px rgba(0,0,0,.25); } /* an engraved, empty slot */
-:root:is([data-look="neon"], [data-look="festival"]) .bd-card.fresh { border-color: var(--rr-amber-text); box-shadow: 0 0 0 1px var(--rr-amber-text), var(--rr-lift); }
-:root:is([data-look="neon"], [data-look="festival"]) .bd-card small { font: var(--type-caption-w) var(--type-caption) / 1.3 var(--sans); letter-spacing: var(--type-caption-ls); color: var(--rr-text-2); }
 
 /* ===== Road Ready design pass: Me (chord passport) ===== stamps are amber ink on the card, not five candy colours; the family
    still shows in the page heading. The tilt stays: a stamp is pressed by hand. */

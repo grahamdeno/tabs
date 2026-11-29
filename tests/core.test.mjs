@@ -2039,21 +2039,12 @@ test("Charts (4.6.0): weekly XP, the chart, promotion and records, rival battles
   assert.deepEqual(C.cleanXP(JSON.parse(JSON.stringify(data.xp))), data.xp);
 });
 
-test("Your band (4.7.0): friends join as you play; Beat plays the drums in gigs (4.42.0: Bex no longer plays bass)", () => {
-  const data = { songs: [], sets: [], trash: [], settings: {}, journal: { v: 1, months: { "2026-10": { plays: 7 } } } };
-  assert.equal(C.BAND.length, 27, "4.38.0: six more after Bottle-Slide");
-  const st = C.bandState(data);
-  assert.deepEqual(st.joined.map(b => b.id), ["lola", "tilly", "beat"]);
-  assert.deepEqual([st.next.id, st.next.more], ["metro", 3]);
-  assert.deepEqual(C.bandParts(data), { drums: true }, "Beat plays the drums");
-  assert.deepEqual(C.bandMeet(data).map(b => b.id), ["lola", "tilly", "beat"], "new friends, met once");
-  assert.deepEqual(C.bandMeet(data), []);
-  data.journal.months["2026-10"].plays = 15;
-  assert.deepEqual(C.bandMeet(data).map(b => b.id), ["metro", "bex"]);
-  assert.deepEqual(C.bandParts(data), { drums: true }, "Bex joins but plays nothing");
-  data.settings.bandPlays = false;
-  assert.deepEqual(C.bandParts(data), {}, "turned off on the Band tab");
-  assert.deepEqual(C.cleanBand({ seen: ["lola", "nobody"] }), { seen: ["lola"] });
+test("5.20.0 Your band is gone: no band exports, no band badges, and a saved band is dropped on load", () => {
+  for (const k of ["BAND", "bandState", "bandMeet", "bandParts", "cleanBand", "castFor"]) assert.equal(C[k], undefined, k);
+  const p = { songsPlayed: 0, chords: [], best: 0, barres: 0, got: 0, tune: { sessions: 0 } };
+  const ids = C.badgesOf({ songs: [], journal: { v: 1, months: { "2026-10": { plays: 300 } } } }, p).all.map(x => x.id);
+  for (const id of ["band1", "drums", "band18"]) assert.ok(!ids.includes(id), id);
+  assert.equal(C.cleanImport({ songs: [], sets: [], trash: [], settings: {}, band: { seen: ["lola"] } }).band, undefined, "a backup's band is dropped");
 });
 
 test("Rehearse (4.8.0): the changes you dropped and today's soundcheck", () => {
@@ -2168,7 +2159,7 @@ test("Levels and badges (4.17.0): XP from plays and gigs, levels that take a lit
   assert.deepEqual(C.levelOf(data), { level: 2, xp: 110, from: 100, to: 300, into: 10, need: 200 });
   assert.equal(C.cleanXP({ days: {}, life: 5000 }).life, 5000, "kept in saves after the days roll off");
   const p = C.profileOf(data, now), b = C.badgesOf(data, p);
-  assert.equal(b.all.length, 26, "4.74.0: Songwriter");
+  assert.equal(b.all.length, 23, "4.74.0: Songwriter; 5.20.0: the three band badges are gone");
   assert.equal(b.got.length, 0, "nothing played yet");
   data.gig = { shows: 12, fans: 0, best: {} };
   const ids = C.badgesOf(data, p).got.map(x => x.id);
@@ -2462,17 +2453,9 @@ test("4.44.0 achievement callouts: a level and a badge are celebrated once; the 
   assert.deepEqual(C.achSettle(data, p2, had).map(x => x.big), ["F"], "a new chord");
 });
 
-test("4.44.0 callout looks never repeat back to back, and only joined friends celebrate", () => {
+test("4.44.0 callout looks never repeat back to back", () => {
   for (const kind of Object.keys(C.CALLOUT_LOOKS).filter(k => C.CALLOUT_LOOKS[k].length > 1)) for (const last of C.CALLOUT_LOOKS[kind]) for (const r of [0, 0.5, 0.99]) assert.notEqual(C.pickLook(kind, last, r), last, `${kind} after ${last}`);
   assert.equal(C.pickLook("earn", "pow"), "pow", "4.71.0: what you earned is always a POW");
-  const none = { songs: [] };
-  assert.equal(C.castFor(none, "combo", null, 0), null, "no band yet: Louie alone");
-  const band = { songs: [], journal: { v: 1, months: { "2026-10": { plays: 20 } } } }, joined = C.bandState(band).joined.map(b => b.id);
-  assert.ok(joined.includes("beat"));
-  assert.equal(C.castFor(band, "combo", null, 0), "beat", "Beat takes the combos");
-  assert.notEqual(C.castFor(band, "combo", "beat", 0), "beat", "not the same friend twice in a row");
-  for (let i = 0; i < 20; i++) assert.ok(joined.includes(C.castFor(band, "badge", null, i / 20)), "always one who has joined");
-  assert.equal(C.castFor(band, "join", "beat", 0, "beat"), "beat", "a new member is the one shown");
 });
 
 test("4.49.6 chords played before the singing: an indented line keeps its lead chords ahead of the words", () => {
