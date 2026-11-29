@@ -1,5 +1,5 @@
 // Five tabs (Tour, Songbook, Rehearse, Map, Me; 5.7.0) on the amp knob bar.
-// Charts, Your band, the Merch table, the Tuner, Support and Settings are reached from Me; their pages go back to Me.
+// Charts, the Merch table, the Tuner, Support and Settings are reached from Me; their pages go back to Me.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -75,19 +75,19 @@ for (const [look, theme] of [["Road Ready dark", "dark"], ["Road Ready light", "
   });
 }
 
-test("Road Ready 04: Charts, Your band, the Merch table, Support and Settings are one tap from Me, and each page goes back to Me", { skip: skip() }, async t => {
+test("Road Ready 04: Charts, the Merch table, Support and Settings are one tap from Me, and each page goes back to Me", { skip: skip() }, async t => {
   const page = await phone(t, libWith("dark"), { home: true });
-  for (const [sel, hash, ready] of [["#pf-r-band", "#/band", ".bd-head"], ["#pf-r-charts", "#/charts", ".ch-head"], ["#pf-r-merch", "#/merch", ".mc-head"], ["#pf-r-support", "#/support", "#sp-kofi"], ["#pf-set", "#/settings", ".set-group"]]) {
+  for (const [sel, hash, ready] of [["#pf-r-charts", "#/charts", ".ch-head"], ["#pf-r-merch", "#/merch", ".mc-head"], ["#pf-r-support", "#/support", "#sp-kofi"], ["#pf-set", "#/settings", ".set-group"]]) {
     await page.click("#tabs [data-tab=me]"); await page.waitForSelector(sel); await settled(page);
     const box = await page.locator(sel).boundingBox();
     assert.ok(box.width >= 44 && box.height >= 44, `${sel} is at least 44 by 44`);
     assert.ok((await page.locator(sel).getAttribute("aria-label")) || (await page.innerText(sel)).trim(), `${sel} has a name`);
     await page.click(sel); await page.waitForFunction(h => location.hash === h, hash); await page.waitForSelector(ready); await settled(page);
     const back = hash === "#/merch" ? "#mc-back" : "#back";
-    await page.click(back); await page.waitForFunction(() => location.hash === "#/you"); await page.waitForSelector("#pf-r-band");
+    await page.click(back); await page.waitForFunction(() => location.hash === "#/you"); await page.waitForSelector("#pf-r-charts");
   }
   /* the rows grow with the text size: no clipping and at least 44 tall at --sys-px 33px, and the sizes come from the tokens */
-  await page.click("#tabs [data-tab=me]"); await page.waitForSelector("#pf-r-band"); await settled(page);
+  await page.click("#tabs [data-tab=me]"); await page.waitForSelector("#pf-r-charts"); await settled(page);
   /* Road Ready 08: Me's rows are in two cards (the list and Support the app); a row has a small line only when it has something to add */
   const size = () => page.$$eval(".rr-me .rr-row", rs => rs.map(r => ({ id: r.id, h: r.getBoundingClientRect().height, name: parseFloat(getComputedStyle(r).fontSize), small: r.querySelector("small") ? parseFloat(getComputedStyle(r.querySelector("small")).fontSize) : 0,
     clip: r.scrollWidth > r.clientWidth + 1 || r.scrollHeight > r.clientHeight + 1 })));
@@ -95,7 +95,7 @@ test("Road Ready 04: Charts, Your band, the Merch table, Support and Settings ar
   await page.evaluate(() => { const r = document.documentElement; r.style.setProperty("--sys-px", "33px"); r.dataset.ax = "1"; });
   await page.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))));
   const large = await size();
-  assert.deepEqual(large.map(r => r.id).filter(id => id !== "pf-share"), ["pf-miles", "pf-r-band", "pf-r-charts", "pf-r-tune", "pf-r-help", "pf-r-support"], "milestones, band, charts, tuner, help and support (and Share only once something is played)");
+  assert.deepEqual(large.map(r => r.id).filter(id => id !== "pf-share"), ["pf-miles", "pf-r-charts", "pf-r-tune", "pf-r-help", "pf-r-support"], "milestones, charts, tuner, help and support (and Share only once something is played)");
   for (let i = 0; i < large.length; i++) {
     assert.ok(large[i].name > normal[i].name && large[i].small >= normal[i].small, `${large[i].id}: the text grows (${normal[i].name}/${normal[i].small} to ${large[i].name}/${large[i].small})`);
     if (normal[i].small) assert.ok(large[i].small > normal[i].small, `${large[i].id}: the small line grows too`);
@@ -105,7 +105,7 @@ test("Road Ready 04: Charts, Your band, the Merch table, Support and Settings ar
 
 test("Road Ready 04: deep links to the pages that left the bar still open them; Songbook is a tab and Me stays lit under its pages", { skip: skip() }, async t => {
   const page = await phone(t, libWith("dark"));
-  for (const [hash, ready, lit] of [["#/library", "#list", "songbook"], ["#/charts", ".ch-head", "me"], ["#/band", ".bd-head", "me"], ["#/merch", ".mc-head", "me"], ["#/support", "#sp-kofi", "me"], ["#/playmap", ".tm-page", "road"], ["#/tour", ".tq-head", "tour"]]) {
+  for (const [hash, ready, lit] of [["#/library", "#list", "songbook"], ["#/charts", ".ch-head", "me"], ["#/merch", ".mc-head", "me"], ["#/support", "#sp-kofi", "me"], ["#/playmap", ".tm-page", "road"], ["#/tour", ".tq-head", "tour"]]) {
     await page.evaluate(h => { location.hash = h; }, hash); await page.waitForSelector(ready);
     await page.waitForSelector(`#tabs [data-tab=${lit}][aria-current=page]`);
   }
@@ -194,4 +194,22 @@ test("Road Ready 04: ONBOARDING.md says where the More sheet's places went, and 
   assert.ok(moved, "a section says where things moved");
   assert.match(moved, /More > Settings \| The gear at the top right of Me/);
   assert.doesNotMatch(before, /More > |the tuner from More|pink dot on More|on the More tab\./, "no tip or pointer above it still sends people to More");
+});
+
+test("5.20.0 Your band is gone: no row on Me, no Band page (an old link opens Me), and no band anywhere on the page", { skip: skip() }, async t => {
+  const page = await phone(t, { ...libWith("dark"), band: { seen: ["lola", "tilly"] } }, { home: true });
+  await page.evaluate(() => { location.hash = "#/band"; });
+  await page.waitForFunction(() => location.hash === "#/you"); await page.waitForSelector("#pf-r-charts"); await settled(page);
+  assert.equal(await page.$("#pf-r-band"), null, "no Your band row");
+  assert.doesNotMatch(await page.textContent("body"), /Your band|joined your band|NEXT TO JOIN/i);
+});
+
+for (const theme of ["dark", "light"]) test(`5.20.0 (${theme}) the stats row sits at the same height on the Tour, Gigs, Rehearse and Charts`, { skip: skip() }, async t => {
+  const page = await phone(t, { ...libWith(theme), merch: { tconv: 1, lconv: 1, hlseen: 1 }, guitars: { seen: ["open"] } }, { home: true });
+  const tops = {};
+  for (const h of ["#/", "#/tour", "#/practice", "#/charts"]) {
+    await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(700); await settled(page);
+    tops[h] = await page.evaluate(() => Math.round([...document.querySelectorAll(".rr-stats")].find(e => e.offsetParent).getBoundingClientRect().top));
+  }
+  for (const h of Object.keys(tops)) assert.ok(Math.abs(tops[h] - tops["#/"]) <= 1, `${h} at ${tops[h]}, the Tour at ${tops["#/"]}`);
 });

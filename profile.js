@@ -7,14 +7,13 @@
 // got?", "what do I practice most?", "when do I play?"). Each card opens with
 // a plain sentence that answers it, then a small picture. Cards with nothing
 // to say yet stay hidden. Sharing is a button in thumb reach at the bottom.
-import { MERCH, PASSPORT, STREAK_GOALS, Tabs, badgesOf, cleanName, bandState, chartState, fansNow, fansToSpend, friendsOf, levelOf, merchState, playableSongs, profileOf, shopState, lifetimePlays, meOf, streakOf, venueOf } from "./core.js";
+import { MERCH, PASSPORT, STREAK_GOALS, Tabs, badgesOf, cleanName, chartState, fansNow, fansToSpend, friendsOf, levelOf, merchState, playableSongs, profileOf, shopState, lifetimePlays, meOf, streakOf, venueOf } from "./core.js";
 import { app, esc, icon, layer, toast } from "./ui.js";
 import { chordSVG, data, go, openTuner, route, tunedRecently } from "./app.js";
 import { louie, louiePic } from "./louie.js";
 import { you } from "./guitarist.js";
 import { makerSheet } from "./maker.js";
 import { stageLight, hornsIcon, knobIcon, guitarIcon, buzz } from "./rock.js";
-import { friend } from "./friends.js";
 import { paintTabs, tabFor } from "./hud.js";
 import { bindStand, collectionOf, standHTML, standIndex } from "./gstand.js";
 
@@ -86,7 +85,7 @@ export function renderProfile() {
   const plays = lifetimePlays(data);
   const ven = venueOf(plays);
   /* 4.17.0: the player card. Louie in your finish, your venue (tap for the Tour Map), your chart, your level */
-  const lv = levelOf(data), ch = chartState(data), can = playableSongs(data), band = bandState(data), badges = badgesOf(data, p);
+  const lv = levelOf(data), ch = chartState(data), can = playableSongs(data), badges = badgesOf(data, p);
   const goal = STREAK_GOALS.find(g => g > p.streak) || p.streak, num = x => x.toLocaleString("en-US");
   const playerCard = `<section class="pf-player" aria-label="Your card">
       <div class="pf-pc-top"><div class="pf-pc-lou">${you(data, { crop: "bust", size: 104 })}</div>
@@ -107,14 +106,11 @@ export function renderProfile() {
   const badgeCard = `<div class="pf-label"><span>BADGES</span><span>${badges.got.length} of ${badges.all.length}</span></div>
     <div class="pf-badges">${order.slice(0, 8).map(badge).join("")}</div>
     ${order.length > 8 ? `<details class="pf-allbadges"><summary>All ${badges.all.length} badges</summary><div class="pf-badges">${order.slice(8).map(badge).join("")}</div></details>` : ""}`;
-  const bandCard = `<div class="pf-label"><span>YOUR BAND</span><span>${band.joined.length} of ${band.members.length}</span></div>
-    <button class="pf-band" id="pf-band" aria-label="Your band: ${band.joined.length} of ${band.members.length} joined. Open the Band tab">${band.joined.slice(-4).map(f => friend(f.id, { size: 52 })).join("")}${band.joined.length < band.members.length ? `<span class="pf-band-more">+${band.members.length - band.joined.length}</span>` : ""}</button>`;
   const fr = friendsOf(data).filter(f => f.w + f.l > 0).slice(0, 3);
   const duelCard = fr.length ? `<div class="pf-label"><span>SONG DUELS</span></div>${fr.map(f => `<div class="pf-duel"><div><b>You and ${esc(f.name)}</b>${f.last ? `<small>Last: ${esc(f.last.title)}</small>` : ""}</div><span><b class="${f.w >= f.l ? "up" : ""}">${f.w}</b> – <b class="${f.l > f.w ? "up" : ""}">${f.l}</b></span></div>`).join("")}` : "";
-  /* Road Ready 04: the places that were on the More sheet and the Charts and Band tabs. Plain rows for now (the Me page is restyled in step 08). */
+  /* Road Ready 04: the places that were on the More sheet and the Charts tab. Plain rows for now (the Me page is restyled in step 08). */
   const row = (id, ic, name, sub, href, dot) => `<${href ? `a href="${href}"` : "button"} id="${id}" class="pf-row"><span class="more-ic">${icon(ic)}${dot ? '<i class="dotmark" aria-hidden="true"></i>' : ""}</span><span>${name}<small>${sub}</small></span></${href ? "a" : "button"}>`;
   const meRows = `<nav class="more-list pf-rows" aria-label="Your places">
-      ${row("pf-r-band", "amp", "Your band", `${band.joined.length} of ${band.members.length} joined`, "#/band")}
       ${row("pf-r-charts", "star", "Charts and duets", "The weekly chart, rivals and song duels", "#/charts")}
       ${row("pf-r-merch", "shirt", "Merch table", "Gear, finishes and backdrops", "#/merch")}
       ${row("pf-r-tune", "fork", "Tuner", tunedRecently() ? "Tuned in the last few hours" : "Not tuned in the last few hours", "", !tunedRecently())}
@@ -155,7 +151,6 @@ export function renderProfile() {
     <a href="#/merch" id="pf-r-merch" class="rr-merch${merchLit(data) ? " lit" : ""}" aria-label="${merchLine}"><span class="rr-coinic">${COIN}</span><span>${merchLine}</span>${icon("chev", "chev")}</a>
     <nav class="rr-card rr-rows rr-places" aria-label="Your places">
       <button id="pf-miles" class="pf-row rr-row rr-miles-row" aria-label="Milestones, ${badges.got.length} of ${badges.all.length}. Open them"><span class="more-ic">${icon("medal")}</span><span class="rr-row-t">Milestones</span><span class="rr-miles-n">${badges.got.length} of ${badges.all.length}</span>${icon("chev", "chev")}</button>
-      ${rrRow("pf-r-band", "amp", "Your band", "", "#/band")}
       ${rrRow("pf-r-charts", "star", "Charts and duels", "", "#/charts")}
     </nav>
     <nav class="rr-card rr-rows" aria-label="More on Me">
@@ -171,7 +166,7 @@ export function renderProfile() {
   app.innerHTML = rr ? rrHTML : `
     <div class="head"><button class="ib glass pf-back" id="back" aria-label="Back to the Tour">${icon("back")}</button><a class="ib glass pf-gear" id="pf-set" href="#/settings" aria-label="Settings">${icon("gear")}</a></div>
     <h1 class="title" style="margin:14px 2px 2px">Your profile</h1>
-    ${meRows}${playerCard}${badgeCard}${bandCard}${nothing ? `<p class="pf-empty">Play a song through to the end and this page starts filling in: hours played, the chords you've stamped, the changes you make most, and when you play.</p>` : `${passport}${duelCard}<details class="pf-more"><summary><b>Your stats</b><small>Hours, when you play, your changes, keys and tempo</small></summary>${stats}</details>
+    ${meRows}${playerCard}${badgeCard}${nothing ? `<p class="pf-empty">Play a song through to the end and this page starts filling in: hours played, the chords you've stamped, the changes you make most, and when you play.</p>` : `${passport}${duelCard}<details class="pf-more"><summary><b>Your stats</b><small>Hours, when you play, your changes, keys and tempo</small></summary>${stats}</details>
     <p class="foot">Worked out on this phone from your plays. Plays from before ${esc(shortDay(p.seeded))} are counted from each song's play total, so hours and changes before then are estimates.</p>`}
     ${nothing ? "" : `<div class="s-dock pf-dock"><button class="btn primary" id="pf-share">${icon("share")}Share your card</button></div>`}`;
   bindStand(document.querySelector(".rr-case-card .gs-stage"));
@@ -185,7 +180,6 @@ export function renderProfile() {
   });
   document.getElementById("pf-map")?.addEventListener("click", () => go("#/playmap"));
   document.getElementById("pf-me")?.addEventListener("click", () => makerSheet({ mode: "full", done: () => renderProfile() }));
-  document.getElementById("pf-band")?.addEventListener("click", () => go("#/band"));
   document.getElementById("pf-learn")?.addEventListener("click", e => go("#/practice/" + encodeURIComponent("c:" + e.currentTarget.dataset.chord)));
   app.querySelectorAll("[data-drill]").forEach(b => b.onclick = () => go("#/practice/" + encodeURIComponent("s:" + b.dataset.drill)));
   app.querySelectorAll("[data-stamp]").forEach(b => b.onclick = () => stampSheet(have.get(b.dataset.stamp)));
