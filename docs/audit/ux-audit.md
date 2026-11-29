@@ -70,3 +70,4 @@ Not planned: Louie is a personal app for now (Graham, 2026-11-29). If it opens t
 | Date | Commit | Result |
 |---|---|---|
 | 2026-11-29 | 3a98773 (5.21.0) | Run 1, layers 1 and 2. 197 steps in 4 configs. No page errors, no sideways scroll, no text under 12 px. Getting a song by name fails its pass condition: the main button sends the player to a chord site to copy and paste. 16 findings (3 at severity 3). J13's card step was not walked (the walk's own tap hit a merch box); the existing Tour tests cover it. |
+| 2026-11-29 | 5.22.0 | Run 2, J4 and J12 in all four configs. Getting a song by name passes: 3 moves, the words in, nothing pasted, no other page opened. UX-1 to UX-5 and UX-15 closed. |

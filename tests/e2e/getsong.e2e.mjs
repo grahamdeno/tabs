@@ -24,6 +24,7 @@ async function setup(t, { bpm = true, extra = {}, placed = { found: false }, res
   await page.route(/api\.getsong\.co/, r => { calls.bpm.push(r.request().url()); r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ search: [{ id: "x", title: "Harbor Lights", tempo: "92", time_sig: "3/4", artist: { name: "The Cape Fear" } }] }) }); });
   await page.route(/itunes\.apple\.com\/search/, r => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ results: results || [{ ...TRACK, trackTimeMillis: undefined }] }) }));
   await page.route(/mzstatic\.com/, r => r.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("89504e470d0a1a0a", "hex") }));
+  await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" })); /* 5.22.0: the second lyric library, empty here */
   await page.reload(); await page.waitForTimeout(300);
   return { page, calls };
 }
@@ -35,7 +36,7 @@ const search = async (page, q) => {
 test("Get the song: one tap gathers chords, words and tempo, and saves a playable song", { skip: skip() }, async t => {
   const { page, calls } = await setup(t);
   await search(page, "harbor lights");
-  assert.match(await page.innerText("#fc-ai"), /Get the chords/); /* 4.48.0: the row says what it does */
+  assert.match(await page.innerText("#fc-ai"), /Get the song/); /* 5.22.0: every row gets the whole song */
   await page.click("#fc-ai");
   if (process.env.SHOT) { await page.waitForTimeout(1200); await page.screenshot({ path: process.env.SHOT + "/gs-work.png" }); }
   await page.waitForSelector("#gs-add", { timeout: 8000 });
@@ -74,7 +75,7 @@ test("Get the song: no GetSongBPM key and no words still adds the chords", { ski
   await page.click("#fc-ai");
   await page.waitForSelector("#gs-add", { timeout: 8000 });
   assert.equal(calls.bpm.length, 0, "no key: GetSongBPM isn't asked");
-  assert.match(await page.innerText(".gs-pick"), /No lyrics found/);
+  assert.match(await page.innerText(".gs-pick"), /Louie couldn't find the words yet/);
   assert.match(await page.innerText(".cs-meta"), /90 BPM/, "the chart's tempo");
   assert.match(await page.innerText("#gs-edit"), /Paste the words/);
   await page.click("#gs-add"); await page.waitForTimeout(400);

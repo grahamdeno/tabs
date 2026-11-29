@@ -1,5 +1,5 @@
 // Tabs app: screens and interaction. core.js holds the logic that has unit tests.
-import { STAR_NAMES, starsOf, achSettle, profileOf, MAX_LENGTH, openingOn, spotTimes, liningDue, practicing, practiceRate, keyGap, journalPractice, addSync, handMove, mergeSyncs, syncSeconds, syncWhere, playCredited, playSongs, soundOffset, germanBlocks, sungText, deSource, DE_LEVELS, Tabs, SPEEDS, playsThisWeek, playCount, sortSongs, TUNINGS, detectTuning, parseBlocks, wrapTab, guessKey, transposeKey, prefersFlats, detectPaste, parseSheet, sheetChords, chordShape, appleTrackId, VERSION, restyle, firstLyric, bodyCapo, journalTime, journalGot, streakMoment, knownChords, questsSettle, merchWorn, LANGS, langOf, langChosen, deLangOk, looksOwned, shownTheme, axOf } from "./core.js";
+import { STAR_NAMES, starsOf, achSettle, profileOf, MAX_LENGTH, openingOn, spotTimes, liningDue, practicing, practiceRate, keyGap, journalPractice, addSync, handMove, mergeSyncs, syncSeconds, syncWhere, playCredited, playSongs, soundOffset, germanBlocks, sungText, deSource, DE_LEVELS, Tabs, SPEEDS, playsThisWeek, playCount, sortSongs, TUNINGS, detectTuning, parseBlocks, wrapTab, guessKey, transposeKey, prefersFlats, chordShape, appleTrackId, VERSION, restyle, firstLyric, bodyCapo, journalTime, journalGot, streakMoment, knownChords, questsSettle, merchWorn, LANGS, langOf, langChosen, deLangOk, looksOwned, shownTheme, axOf } from "./core.js";
 import { openDial } from "./dial.js";
 import { setupFold, teardownFold } from "./fold.js";
 import { tlDecorate, chordColor, lineWeights } from "./timeline.js"; /* timeline (5.11.0; the way songs show since 5.12.0) */
@@ -9,7 +9,7 @@ import { clearPortraitLeftovers, copyDiagnostics, loadLibrary, noteError } from 
 import { chordTapped, coach, coachTip, demoLine, demoPause, demoTap, markSeen, markUsed, renderGestures, songCoach, takeDemo, tick, tipDue, tipsSeen, used } from "./coach.js";
 import { duetSheet, moreBtn, renderImport, shareSet, shareSong } from "./share.js";
 import { appleSearchURL, hasMusic, recordingOn, musicLead, onFeel, aboutSheet, timeLines, listenSheet, musicClock, openLink, pauseMusic, prepareMusic, rateWorks, recordingLength, seekMusic, setMusicRate, startMusic } from "./listen.js";
-import { STATUS, bindShelf, chipsHTML, filter, homeHooks, leaveSearch, query, refreshLibrary, renderLibrary, renderList, searching, setFilter, setSearchFrom, setsShelf, showPasteCard, todayKey } from "./library.js";
+import { STATUS, bindShelf, chipsHTML, filter, homeHooks, leaveSearch, refreshLibrary, renderLibrary, renderList, searching, setFilter, setSearchFrom, setsShelf, todayKey } from "./library.js";
 import { AI, BPM_STORE, aiError, aiKey, aiLastStop, askClaude, bpmKey, busy, cleanSheet, parseJSON, readPhoto } from "./aihelp.js";
 import { BAND_MAX, BEATS, beatAt, beatMode, beatName, setBeat, beatTrack, drumJobs, drumsFor, grooveFor, metro, metroDrums, metroOn, metroPace, metroPreview, metroVol, recLength, startMetronome, stopMetronome, tempoFor } from "./audio.js";
 import { stagePlay, stageStop, stageOpen, stageBeat, coverOn, coverOff } from "./stage.js";
@@ -311,6 +311,8 @@ function renderViewer(id) {
   else setTimeout(() => { if (openingOn(data)) import(`./opening.js?v=${VERSION}`).then(m => { if (viewing === song && !m.onSong(song)) songCoach(song); }); else songCoach(song); }, 600); /* 4.40.0: Opening night says what this step wants */
   /* 4.41.0: a song whose chords were guessed is lined up from the chord sites, once, in the background */
   if (aiKey() && liningDue(song)) setTimeout(() => { if (viewing === song) lazy("findai.js").then(m => m.relineSong(song)); }, 1500);
+  /* 5.22.0: a song added with its chords only: Louie asks the lyric libraries again, at most once a day */
+  if (song.wordsMissing) setTimeout(() => { if (viewing === song) lazy("findai.js").then(m => m.retryWords(song)); }, 1800);
 
   const speed = $("speed");
   // Song length style: the slider sets how long the song takes (right = shorter = faster).
@@ -1299,79 +1301,22 @@ function openTools(anchor) { if (viewing) songMenu(viewing, anchor, () => redraw
 function openSpeedDial() { if (scroll.on) stopScroll(); songSpeed?.(); }
 function openLoopPick() { if (!viewing) return; if (gigHooks.on) gigHooks.leave?.(); setPracticing(viewing, true); startLoopPick(viewing); }
 
-// ---------- Find songs you don't have yet ----------
-// No match in the library: search the web for a chord sheet, then come back and
-// paste it (Tabs offers to as soon as you return). Or, with an API key, get a
-// chord chart from AI: chords and structure only, never lyrics.
-let pendingFind = null; /* { q, at, title?, artist?, rec? } after sending someone out to look */
-/* 4.67.0: Get the chords sends you to one chart; coming back, The Road offers to paste it in at once */
-export function expectPaste(ctx) { pendingFind = { ...ctx, at: Date.now() }; }
-const FIND_SITES = [
-  ["web", "Search the web", q => `https://www.google.com/search?q=${encodeURIComponent(q + " chords")}`],
-  ["ug", "Ultimate Guitar", q => `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(q)}`],
-  ["chordify", "Chordify", q => `https://chordify.net/search/${encodeURIComponent(q)}`]
-];
-// With matches in the library it still shows, smaller, under them ("Find more").
-export function findCard(q, more = false) {
-  return `<div class="findcard${more ? " more" : ""}">
-    <div class="fc-t">${more ? `Find “${esc(q.trim())}” elsewhere` : `“${esc(q.trim())}” isn't in your library yet`}</div>
-    ${more ? "" : `<p class="fc-s">Find a chord sheet, copy it, and come back. Louie will offer to add what you copied.</p>`}
-    <div class="fc-b">${FIND_SITES.map(([k, l]) => `<button class="chip" data-find="${k}">${icon(k === "web" ? "search" : "link")}${l}</button>`).join("")}</div>
-    ${aiKey() ? `<button class="fc-ai" id="fc-ai">${icon("wand")}<span><b>Get the song</b>Chords, words and tempo in one go</span>${icon("chev", "chev")}</button>` : ""}
-  </div>`;
-}
-export function bindFind(list) {
-  list.querySelectorAll("[data-find]").forEach(b => b.onclick = () => {
-    const site = FIND_SITES.find(x => x[0] === b.dataset.find);
-    pendingFind = { q: query.trim(), at: Date.now() };
-    window.open(site[2](query.trim()), "_blank", "noopener");
-  });
-  $("fc-ai")?.addEventListener("click", () => getSong(query.trim()));
-}
-// Back from looking: offer to paste what was copied (reading the clipboard needs a tap, and iOS asks once more).
-// 4.67.0: a sheet in thumb reach on any page but Edit or a show; a chord sheet is added straight away, named for
-// the song you went to get, with its Apple Music recording, and the song opens with Undo. Anything else goes to
-// the paste card to check.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible" || !pendingFind || Date.now() - pendingFind.at > 30 * 60e3) return;
-  if (document.querySelector(".backpaste") || document.body.classList.contains("cedit") || gigHooks.on) return;
-  const ctx = pendingFind, q = ctx.title || ctx.q;
-  layer.innerHTML = `<div class="scrim" id="bk-scrim"></div>
-    <div class="panel card backpaste" role="dialog" aria-labelledby="bk-t"><div class="grab" aria-hidden="true"></div>
-      <small class="bp-k">WELCOME BACK</small>
-      <h2 class="bp-t" id="bk-t">Paste the chords for “${esc(q)}”?</h2>
-      <p class="bp-s">Tap Paste, then Paste again when your phone asks.</p>
-      <button class="btn primary bp-go" id="bk-go">${icon("clip")}Paste</button>
-      <button class="btn bp-x" id="bk-x">Not now</button>
-    </div>`;
-  const close = () => { layer.innerHTML = ""; };
-  $("bk-scrim").onclick = close;
-  $("bk-x").onclick = () => { close(); pendingFind = null; };
-  $("bk-go").onclick = async () => {
-    let text = "";
-    try { text = await navigator.clipboard.readText(); } catch {}
-    if (text.trim().split("\n").filter(l => l.trim()).length < 2) return toast("Nothing to paste yet. Copy the chords on the site first, then tap Paste.", $("bk-go"));
-    close(); pendingFind = null;
-    if (searching) document.querySelector("#qcancel")?.click();
-    const d = detectPaste(text), lines = parseSheet(d.body), chordRows = lines.filter(l => l.kind === "chords" || (l.chords && l.chords.length)).length;
-    const f = { ...d, title: ctx.title || d.title || ctx.q, artist: ctx.artist || d.artist || "" };
-    if (d.format !== "chords" || chordRows < 2) return showPasteCard(f);
-    const s = Tabs.addSong(data, { title: f.title, artist: f.artist, format: "chords", key: "", body: f.body });
-    if (ctx.rec) lazy("listen.js").then(m => { m.attachRecording(s, ctx.rec); Tabs.save(data); });
-    const secs = lines.filter(l => l.kind === "section").length, chords = sheetChords(f.body).length;
-    go("#/song/" + encodeURIComponent(s.id));
-    setTimeout(() => toast(`${s.title} added: ${secs ? `${secs} section${secs === 1 ? "" : "s"}, ` : ""}${chords} chord${chords === 1 ? "" : "s"}`, null, { label: "Undo", fn: () => { Tabs.deleteSong(data, s.id); go("#/library"); toast(`Took out ${s.title}`); } }), 400);
-  };
-});
-
 // Add the words to a chord chart already in the library (see findai.js).
+/* 5.22.0: Louie looks the words up first (the lyric libraries); the paste sheet is the last resort */
 function wordsFor(song) {
-  findAI().then(m => m.wordsSheet(song.body, { title: song.title, ok: "Save" }, merged => {
+  const save = (merged, found) => {
     const was = song.body;
-    song.body = merged; delete song.loop; song.spots = "guess"; delete song.spotsTried; Tabs.save(data); render();
-    toast(aiKey() ? "Words added. Lining the chords up from the chord sites" : "Words added. Check the chord spots by ear", null, { label: "Undo", fn: () => { song.body = was; Tabs.save(data); render(); } });
-    m.relineSong(song); /* 4.41.0: each chord over the word the chord sites have it on */
-  }));
+    song.body = merged; delete song.loop; song.spots = "guess"; delete song.spotsTried; delete song.wordsTried; Tabs.save(data); render();
+    toast(found ? `Louie found the words to ${song.title}` : aiKey() ? "Words added. Lining the chords up from the chord sites" : "Words added. Check the chord spots by ear", null, { label: "Undo", fn: () => { song.body = was; Tabs.save(data); render(); } });
+    findAI().then(m => m.relineSong(song)); /* 4.41.0: each chord over the word the chord sites have it on */
+  };
+  toast("Looking for the words");
+  findAI().then(async m => {
+    const merged = await m.wordsFromLibraries(song).catch(() => null);
+    if (merged) return save(merged, true);
+    toast("Louie couldn't find the words. Paste them here if you have them.");
+    m.wordsSheet(song.body, { title: song.title, ok: "Save" }, x => save(x, false));
+  });
 }
 // German practice: songs with words, when there's a key or a translation.
 // The chip under the title is its home in every layout; it shows progress
@@ -1412,7 +1357,6 @@ function germanSheet(...args) { lazy("german.js").then(m => m.germanSheet(...arg
 // Chord charts and "What can I play next?" load on first use (findai.js).
 export const findAI = () => lazy("findai.js");
 // Leave search mode (used when a song is added from a chart).
-function getSong(...args) { findAI().then(m => m.getSong(...args)); }
 export function nextSongs() { findAI().then(m => m.nextSongs()); }
 export const tourPick = id => findAI().then(m => m.tourPick(id)); /* 5.9.0 song tours */
 export const tourGet = id => findAI().then(m => m.tourGet(id));
