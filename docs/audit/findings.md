@@ -86,5 +86,21 @@ song. The tuner explains a refused microphone and how to turn it on. Getting a s
 merch box, which opens at once with no card (UX-7), so the card step had nothing to tap. The first pass of the sheet
 sweep called some sheets with the wrong inputs (an "[object Object]" in Add the words came from the walk, not the app).
 
+### Run 3, part 2: Opening night start to finish as an Android phone (2026-12-07)
+
+Run 3 had walked only Opening night's first step and the first lesson, as an iPhone-sized page in Chromium. This part
+walked all nine steps as an Android phone in Chrome (Pixel 7 size and browser name), once in the browser and once as an
+installed Home Screen app.
+
+| # | Sev | Where | Now | Should | Status |
+|---|---|---|---|---|---|
+| UX-31 | 3 | Android, installed, the Tour | The tab bar sits below the bottom of the screen (2 px showing), so there is no way to the Songbook, Rehearse, Gigs or Me from the Tour. `screenHeight()` in road.js measures the whole screen for any installed app, a fix meant for iPhone; Android's screen height includes the system bars, so the Tour is drawn 76 px taller than the window. In Chrome's browser tab the bar shows | Measure the screen only on iPhone (`navigator.standalone`), and the window everywhere else | New |
+| UX-32 | 2 | All, first launch | Opening night is a nine-step lesson in a row that takes over the Tour: Tour 1 stays locked under it, the bar at the bottom always names the next step, and on the song page a strip counts "Step 6 of 9" to "Step 9 of 9". Steps like Let me hear you and Pause and pick up come before the player needs them | Teach each step where it's first needed (hold the guitar and the strings in the first lesson, the microphone at the first listening lesson, tapping a chord and pausing the first time a song is opened and played), and open Tour 1 straight away | New, needs Graham's decision |
+| UX-33 | 1 | All, step 5 | After Not now on the microphone, the toast "No problem. The tuner and lessons ask when they need it." covers the next step's card | Show it on the Tour, above the bar | New |
+
+**Test-side:** the walk didn't reach Show complete after the pause in step 9 (it tapped Play while the strip was up); the
+Opening night tests cover the end of the leg.
+
 **Phone checks still needed** (WebKit was not run): Get the song with big text on the phone; a lesson with the
-microphone turned off in Settings; VoiceOver on the Tour and in Tools; Reduce Transparency on the sheets.
+microphone turned off in Settings; VoiceOver on the Tour and in Tools; Reduce Transparency on the sheets; on your
+brother's Android phone, the Tour from the Home Screen icon (UX-31).
