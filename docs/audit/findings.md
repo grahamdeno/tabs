@@ -41,3 +41,50 @@ J4 now passes in every config: type the name, tap Get the song, tap Add, and the
 Offline, search says getting a song needs a connection. UX-1 to UX-5 and UX-15 are closed. No page errors.
 
 **People:** not run; Louie is a personal app for now (Graham, 2026-11-29).
+
+## Run 3: 5.22.0 at 3785201 (2026-12-07), seven configs, J1 to J22
+
+Configs: 375, 390 and 430 wide, each in Light and Dark, plus 390 Dark with the iPhone text size at accessibility size 1
+(28 px), all in Chromium. 557 steps. Every page, sheet and question card was opened (`screens.md` lists them, with the
+flow map); time was moved forward 1, 3, 8, 15 and 32 days; a fresh phone was walked through its first week with the
+microphone allowed and refused. WebKit was not run: it isn't installed where the walk ran and there is no network to
+install it. The phone checks below stand in for it.
+
+**What held:** no page errors in any config, no sideways scroll, no text under 12 px, no field that zooms. Every page
+opens, including broken share and duel links and unknown addresses. Time replay: nothing scolds after 15 or 32 days;
+the month's challenge rolls over on day 32 with its days left; the streak card says "No streak yet" and asks for one
+song. The tuner explains a refused microphone and how to turn it on. Getting a song by name still takes 3 moves.
+
+| # | Sev | Where | Now | Should | Status |
+|---|---|---|---|---|---|
+| UX-6 | 2 | All, J3 step 1 | Still no Delete in a song's Tools | As before | Open |
+| UX-7 | 2 | All, J13 step 1 | The bar still says "Merch box" with Start; tapping the box opens it at once, and the only sign of what it gave is the fans count going up | "Open" for a box, and a short line saying what came out | Open |
+| UX-8 | 2 | 375 and 390, J7, J14, J18 | "December challenge" still runs under Louie's picture ("December challen"); worse with big text | As before | Open |
+| UX-9 | 2 | All, J1 step 5, J19 step 3 | The first card still promises "a skin tone and a hair colour" | As before | Open |
+| UX-10 | 2 | All, J7 | Empty Rehearse and Gigs still have no add button | As before | Open |
+| UX-11 | 2 | All | 103 controls under 44 by 44 in 390 Dark (31 at 375), among them the close button on Build your guitar and the Tools tabs | As before | Open |
+| UX-12 | 2 | 390 Dark, J22 | Now also the link field on the YouTube video sheet (`yt-link`) has no name | Name it | Open |
+| UX-13 | 2 | 390 Dark | 37 screens over 60 words (Settings pages, Merch, Support, stop cards) | As before | Open |
+| UX-14 | 1 | J8 | Unchanged | As before | Open |
+| UX-16 | Decide | J20, J22 | Charts still has League and Friends; Support has Tell a friend; More has a test tips switch; toasts still exist for the Friend quest and invites | Graham's call | Open |
+| UX-17 | 3 | All, J19 steps 6 and 25 | With the microphone refused, a lesson counts in and runs as if it can hear; the only way out is "I can't hear it, I got it" at the bottom. A new player strums and nothing happens, with no reason given | Show the tuner's notice (the microphone is off, how to turn it on) before the count-in, with "Play without listening" | New |
+| UX-18 | 2 | 390 Dark big text, J4, J19, J21 | The iPhone text size grows the pages (Me, Gigs, the Tour header) but not the sheets: Get the song, Who's playing tonight?, the tuner, Tools, and the tab bar stay at their fixed sizes. styles.css has 280 fixed font sizes in px and 23 that follow the text size | Move the sheets' text to the `--type-*` sizes, starting with Get the song and the first-launch sheets | New |
+| UX-19 | 2 | 390 Dark big text, J2 | On a song page with big text, the bar's "Loop" and "Tools" labels run together ("Loop Tools") | Let the labels wrap or shrink to fit the knob | New |
+| UX-20 | 2 | All, toasts and Settings | "Key" means two things: the song's key ("Change the key") and the AI key ("Key saved", "Paste a key first", "Add your own key in Settings to get this song") | Say "AI key" wherever it means the Anthropic key | New |
+| UX-21 | 2 | All, Tools and the Tour | One place, two names: Tools has a Practice tab and "Practice mode", where the tab bar says Rehearse; the top of the Tour says Test up, where a stop card says Test out | One word each: Rehearse, and Test up (or Test out) in both places | New |
+| UX-22 | 2 | 390 Dark, J20 | A broken duel link opens Charts with no message (a broken share link says "That link didn't come through whole") | The same kind of line for a duel link | New |
+| UX-23 | 2 | 390 Dark, J22 | On Show complete, the New chord badge covers the line under the song's name ("Start to finish. The crowd wants more.") | Put the badge below the line | New |
+| UX-24 | 1 | All, Songbook | "Songs you can play next" and "Find songs you can play next" sit one above the other and read as the same thing | One row | New |
+| UX-25 | 1 | Toasts and sheets | Old words: "That file isn't a Tabs backup"; Build your guitar ends on "Saved to case" (the case is a stand now); "Colour chords" and "hair colour" in British spelling | "a Louie backup", "Saved", "Color" | New |
+| UX-26 | 1 | Map, toasts, Settings | Words a new player won't know: the Map's two-letter hexagons (SS, GD, RT, VC, CS), "turf", "Rain check", Settings "Today: Off", and Tips and gestures' "Hold 4 of 9" | A word under each hexagon; say what Today and Rain check are where they first show | New |
+| UX-27 | 1 | Recently deleted | "Delete all 1 for good?"; the page says "30 days" twice | "Delete it for good?" for one; say 30 days once | New |
+| UX-28 | 1 | 6a, styles.css | Reduce Transparency: 20 blurred surfaces and no fallback for the setting | A solid color under `prefers-reduced-transparency: reduce` | New |
+| UX-29 | 1 | First launch, J1 and J19 | The first screen offers four ways on: the glowing stop, the Start bar, Test up and Skip, with the "Have you played before?" sheet over them | Hold Test up and Skip back until the first question is answered | New |
+| UX-30 | 0 | findai.js | The Chord chart with AI sheet (`chartSheet`) is no longer opened from anywhere since 5.22.0; opened directly, its Find the chords button fills half the screen | Remove it, with Graham's yes | New |
+
+**Test-side, not the app:** J3 step 1 fails on purpose (it records UX-6). J13 steps 2 and 3: the stop that glows was the
+merch box, which opens at once with no card (UX-7), so the card step had nothing to tap. The first pass of the sheet
+sweep called some sheets with the wrong inputs (an "[object Object]" in Add the words came from the walk, not the app).
+
+**Phone checks still needed** (WebKit was not run): Get the song with big text on the phone; a lesson with the
+microphone turned off in Settings; VoiceOver on the Tour and in Tools; Reduce Transparency on the sheets.

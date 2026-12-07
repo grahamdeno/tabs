@@ -1,0 +1,229 @@
+{
+ "product": "Louie: Learn Guitar",
+ "runs": [
+  {
+   "run": 3,
+   "date": "2026-12-07",
+   "commit": "3785201",
+   "version": "5.22.0",
+   "config": "390-dark",
+   "scoring": "playbook ux-audit.md section 12: success 40, cost 20 (minus 5 per move over target), clarity 15, accessibility 15, resilience 10",
+   "median": 90,
+   "journeys": {
+    "J1": {
+     "total": 93,
+     "success": 40,
+     "moves": 3,
+     "target": 3,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 15,
+     "resilience": 10
+    },
+    "J2": {
+     "total": 86,
+     "success": 40,
+     "moves": 5,
+     "target": 4,
+     "cost": 15,
+     "clarity": 12,
+     "accessibility": 9,
+     "resilience": 10
+    },
+    "J3": {
+     "total": 63,
+     "success": 40,
+     "moves": 6,
+     "target": 2,
+     "cost": 0,
+     "clarity": 8,
+     "accessibility": 10,
+     "resilience": 5,
+     "note": "Delete is only a swipe or inside Edit"
+    },
+    "J4": {
+     "total": 85,
+     "success": 40,
+     "moves": 3,
+     "target": 3,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 7,
+     "resilience": 10
+    },
+    "J5": {
+     "total": 94,
+     "success": 40,
+     "moves": 2,
+     "target": 2,
+     "cost": 20,
+     "clarity": 12,
+     "accessibility": 12,
+     "resilience": 10
+    },
+    "J6": {
+     "total": 85,
+     "success": 40,
+     "moves": 2,
+     "target": 2,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 7,
+     "resilience": 10
+    },
+    "J7": {
+     "total": 88,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 10,
+     "resilience": 10
+    },
+    "J8": {
+     "total": 92,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 12,
+     "accessibility": 10,
+     "resilience": 10
+    },
+    "J10": {
+     "total": 95,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 15,
+     "accessibility": 10,
+     "resilience": 10
+    },
+    "J11": {
+     "total": 92,
+     "success": 40,
+     "moves": 3,
+     "target": 3,
+     "cost": 20,
+     "clarity": 12,
+     "accessibility": 10,
+     "resilience": 10
+    },
+    "J12": {
+     "total": 97,
+     "success": 40,
+     "moves": 2,
+     "target": 2,
+     "cost": 20,
+     "clarity": 15,
+     "accessibility": 12,
+     "resilience": 10
+    },
+    "J13": {
+     "total": 90,
+     "success": 40,
+     "moves": 3,
+     "target": 3,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 12,
+     "resilience": 10
+    },
+    "J14": {
+     "total": 91,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 13,
+     "resilience": 10
+    },
+    "J15": {
+     "total": 92,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 12,
+     "accessibility": 10,
+     "resilience": 10
+    },
+    "J16": {
+     "total": 92,
+     "success": 40,
+     "moves": 3,
+     "target": 2,
+     "cost": 15,
+     "clarity": 15,
+     "accessibility": 12,
+     "resilience": 10
+    },
+    "J17": {
+     "total": 88,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 10,
+     "resilience": 10
+    },
+    "J18": {
+     "total": 98,
+     "success": 40,
+     "moves": 1,
+     "target": 1,
+     "cost": 20,
+     "clarity": 15,
+     "accessibility": 13,
+     "resilience": 10
+    },
+    "J19": {
+     "total": 77,
+     "success": 40,
+     "moves": 2,
+     "target": 3,
+     "cost": 20,
+     "clarity": 3,
+     "accessibility": 9,
+     "resilience": 5,
+     "note": "the lesson runs with the microphone refused and says nothing"
+    },
+    "J20": {
+     "total": 83,
+     "success": 40,
+     "moves": 0,
+     "target": 1,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 10,
+     "resilience": 5,
+     "note": "a broken duel link opens Charts with no word"
+    },
+    "J21": {
+     "total": 87,
+     "success": 40,
+     "moves": 3,
+     "target": 3,
+     "cost": 20,
+     "clarity": 8,
+     "accessibility": 9,
+     "resilience": 10
+    },
+    "J22": {
+     "total": 77,
+     "success": 40,
+     "moves": 3,
+     "target": 2,
+     "cost": 15,
+     "clarity": 8,
+     "accessibility": 4,
+     "resilience": 10
+    }
+   }
+  }
+ ]
+}
