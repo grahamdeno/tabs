@@ -721,7 +721,7 @@ body.tuning { overflow: hidden; }
 .tn-note { grid-row: 1 / span 2; min-width: 96px; min-height: 104px; display: flex; align-items: baseline; justify-content: center; }
 .tn-note b { font-family: var(--display, var(--serif)); font-weight: 700; font-size: 96px; line-height: 1; color: var(--fg); }
 .tn-note sub { font-size: 22px; color: var(--muted); margin-left: 2px; vertical-align: baseline; }
-.tn-note:not(.live):not(.done) b { color: var(--rim); }
+.tn-note:not(.live):not(.done) b { color: var(--rim); font-size: 40px; } /* idle "Listening" is a word, not a note letter */
 .tn-note.done b { font-size: 40px; color: var(--good); }
 .tn-sayrow { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 24px; }
 .tn-say { font: 500 18px var(--sans); color: var(--fg); }
@@ -760,6 +760,7 @@ body.tuning { overflow: hidden; }
 #tn-needle.idle { opacity: .25; }
 #tn-needle { transform-box: view-box; transform-origin: 150px 176px; transition: transform .16s cubic-bezier(.3,.7,.4,1), opacity .3s; } /* glides between readings */
 .tuner2.chrom .tn-note b { font-size: 96px; }
+.tuner2.chrom .tn-note:not(.live):not(.done) b { font-size: 40px; }
 .tn-foot { display: flex; align-items: center; gap: 10px; min-height: 48px; flex: none; }
 .tn-foot .btn { flex: 1; height: 46px; }
 .tn-foot .btn.primary { flex: 1.4; }
@@ -6410,9 +6411,12 @@ html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .p
 
 /* Tuner: centered readout, no stray empty bar */
 :root:is([data-look="neon"], [data-look="festival"]) .tn-read { grid-template-columns: 1fr; text-align: center; justify-items: center; }
-:root:is([data-look="neon"], [data-look="festival"]) .tn-note { grid-row: auto; min-width: 0; min-height: 0; }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-read .tn-sayrow,
+:root:is([data-look="neon"], [data-look="festival"]) .tn-read .tn-c { grid-column: 1; }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-read .tn-sayrow { justify-content: center; }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-note { grid-row: auto; min-width: 0; min-height: 0; max-width: 100%; }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-note b { font-size: 96px; }
-:root:is([data-look="neon"], [data-look="festival"]) .tn-note:not(.live):not(.done) b { color: var(--rr-text-2); }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-note:not(.live):not(.done) b { color: var(--rr-text-2); font-size: 40px; }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-cues { display: flex; justify-content: space-between; width: min(100%, 280px); margin: 6px auto 0; font: 600 var(--type-caption, 12px) var(--sans); color: var(--rr-text-2); }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-key { cursor: pointer; }
 
