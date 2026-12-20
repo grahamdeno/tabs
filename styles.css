@@ -6153,7 +6153,9 @@ body.tl-lines .sheet .crow { min-height: 0; }
 .sheet .tlb { display: flex; gap: 2px; width: 100%; height: 38px; margin: 16px 0 6px; border-radius: 6px; overflow: hidden; } /* 5.12.1: more room between a line's words and the next line's bar */
 .sheet > .sec + :is(.pr, .crow) > .tlb { margin-top: 4px; }
 .sheet .crow:has(.tlb) { display: block; }
-.sheet .tls { flex: 1 1 0; min-width: 26px; display: flex; align-items: center; padding: 0 8px; background: var(--tl-bg); color: var(--tl-fg); font: 700 17px / 1 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: clip; } /* 5.12.2: taller bars, 38 px */
+.sheet .tls { position: relative; flex: 1 1 0; min-width: 26px; display: flex; align-items: center; padding: 0 8px; background: var(--tl-bg); color: var(--tl-fg); font: 700 17px / 1 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: clip; } /* 5.12.2: taller bars, 38 px */
+.sheet .tls b { font: inherit; color: inherit; }
+.sheet .tl-bt { display: none; }
 body.tl-lines:not(.staged) .sheet .tls { background: var(--rr-mesh, #2A2724); color: var(--rr-text, #F6EEE0); }
 body.tl-lines.staged .sheet .tlb { visibility: hidden; }
 body.tl-lines.staged .sheet :is(.st-now, .st-next) .tlb { visibility: visible; }
@@ -6316,3 +6318,150 @@ body:has(.pastecard) :is(#tabs, .cmd.float) { visibility: hidden; } /* the knob 
 
 /* 5.19.0 (Release C): Test up sits beside Skip in the Opening night header; at 320 wide the two share the line, so each gives up some side padding (the 44 pt targets stay) */
 .rn-legbar #rn-testup, .rn-legbar.on-night .rn-skip { padding: 0 6px; font-size: calc(var(--type-subhead) * .92); }
+
+/* ==========================================================================
+   Stage Mode and the Apple Design Award pass (Dark and Light only).
+   Green Room and Headliner keep their earlier rules.
+   ========================================================================== */
+:root:is([data-look="neon"], [data-look="festival"]) {
+  --z-base: 1; --z-sticky: 10; --z-bar: 20; --z-sheet: 40; --z-toast: 60;
+}
+:root:is([data-look="neon"], [data-look="festival"]) :focus:not(:focus-visible) { outline: none; }
+:root:is([data-look="neon"], [data-look="festival"]) .rd-level .btn:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+
+/* Song chart: a calm reading surface. Light drops the grain; Dark keeps the base. */
+:root[data-look="festival"] body:has(.app.viewer) { background: var(--rr-base); }
+:root[data-look="neon"] body:has(.app.viewer) { background: var(--rr-base); }
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer { background: transparent; }
+/* Road Ready: glass bars whenever the timeline is on. Letters over the words stay for VoiceOver. */
+:root:is([data-look="neon"], [data-look="festival"]) body.tl-lines .sheet .tlb {
+  gap: 6px; overflow: visible; background: transparent; border-radius: 0;
+}
+:root:is([data-look="neon"], [data-look="festival"]) body.tl-lines .sheet .tls {
+  border-radius: 8px; border: 1px solid #38342F; background: rgba(26, 25, 24, .78);
+  color: #20E0D0; padding: 0 10px 0 12px;
+  box-shadow: inset 2px 0 0 rgba(246, 238, 224, .92);
+}
+:root[data-look="festival"] body.tl-lines .sheet .tls {
+  border-color: #D3C8B6; background: rgba(251, 247, 239, .92); color: #065F5B;
+  box-shadow: inset 2px 0 0 #8C847A;
+}
+:root:is([data-look="neon"], [data-look="festival"]) body.tl-lines .sheet .tl-bt {
+  display: block; position: absolute; top: 9px; bottom: 9px; width: 1px;
+  background: rgba(246, 238, 224, .2); pointer-events: none;
+}
+:root[data-look="festival"] body.tl-lines .sheet .tl-bt { background: rgba(30, 25, 20, .18); }
+:root:is([data-look="neon"], [data-look="festival"]) .sheet .c[data-ch] .ct,
+:root:is([data-look="neon"], [data-look="festival"]) .sheet .c[data-ch] {
+  color: var(--rr-chord); font-weight: 700; background: none; border: 0; box-shadow: none;
+}
+:root:is([data-look="neon"], [data-look="festival"]) body.tl-lines:not(.nudge-on) .sheet .c[data-ch] { pointer-events: none; }
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer > #strip .strip .scard { width: 68px; min-height: 96px; }
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer .strip .scard .dk { font-size: 11px; font-weight: 700; }
+
+/* Header: one Learning pill, Key and Capo chips, 44 pt back and favorite */
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer .sh-btn { width: 44px; height: 44px; }
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer > .metarow .stat { min-height: 44px; height: 44px; padding: 0 14px; }
+:root:is([data-look="neon"], [data-look="festival"]) .cmd-add { width: 44px; height: 44px; }
+:root:is([data-look="neon"], [data-look="festival"]) .sh-chip { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rr-hairline); background: var(--rr-card); color: var(--rr-text); font: 600 var(--type-footnote, 13px) var(--sans); }
+:root:is([data-look="neon"], [data-look="festival"]) .song-hint { margin: 8px 0 0; font: 500 var(--type-footnote, 13px) / 1.35 var(--sans); color: var(--rr-text-2); }
+
+/* Amp bar: crisp Play ink, icons in Loop and Tools, fade so lyrics never peek under */
+html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .player.rr-amp #play { color: #F6EEE0; }
+:root[data-look="festival"] .app.viewer .pw.glass:has(.rr-amp) { background: linear-gradient(#F3E6C8, #E4D2A8); }
+:root[data-look="festival"] body .app.viewer .pw .player.rr-amp #play { color: #fff; background: radial-gradient(circle at 45% 38%, #0B8B82 0, #065F5B 70%); }
+html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .player.rr-amp #play > span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+:root:is([data-look="neon"], [data-look="festival"]) .player.rr-amp .gg-knob i { display: grid; place-items: center; color: #EADBC0; }
+:root:is([data-look="neon"], [data-look="festival"]) .player.rr-amp .gg-knob i svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer .dock-fade {
+  height: calc(128px + var(--safe-b));
+  background: linear-gradient(to top, var(--rr-base) 62%, transparent);
+  z-index: var(--z-bar);
+}
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer .dock .pw.glass:has(.rr-amp) { background-color: #141210; }
+
+/* Count-in: one centered pulse; Louie's tips stay off until the count ends */
+:root:is([data-look="neon"], [data-look="festival"]) body:has(#st-open:not(.go)) .gg-hint,
+:root:is([data-look="neon"], [data-look="festival"]) body:has(.countin) .gg-hint { display: none; }
+:root:is([data-look="neon"], [data-look="festival"]) .st-open .so-n {
+  min-width: 96px; min-height: 96px; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: 0 0 0 3px var(--rr-chord), 0 0 24px color-mix(in srgb, var(--rr-chord) 45%, transparent);
+}
+:root:is([data-look="neon"], [data-look="festival"]) .gg-next {
+  position: fixed; top: calc(72px + var(--safe-t)); right: 12px; z-index: var(--z-sticky);
+  padding: 6px 10px; border-radius: 999px; background: var(--rr-card); color: var(--rr-chord);
+  font: 700 var(--type-footnote, 13px) var(--sans); border: 1px solid var(--rr-hairline);
+}
+
+/* Gigs heading clear of Louie; Merch badge under the title; 44 pt tabs */
+:root:is([data-look="neon"], [data-look="festival"]) .tq-ht { padding-right: 96px; }
+:root:is([data-look="neon"], [data-look="festival"]) .mc-gt { grid-template-columns: 56px 1fr; align-items: start; }
+:root:is([data-look="neon"], [data-look="festival"]) .mc-gt-s { grid-column: 2; justify-items: start; }
+:root:is([data-look="neon"], [data-look="festival"]) .mc-gt-t b { overflow-wrap: normal; word-break: normal; hyphens: none; }
+:root:is([data-look="neon"], [data-look="festival"]) .mc-seg { padding: 4px; }
+:root:is([data-look="neon"], [data-look="festival"]) .mc-seg button { min-height: 44px; height: 44px; }
+:root:is([data-look="neon"], [data-look="festival"]) .rh-seg { height: 44px; min-height: 44px; }
+:root:is([data-look="neon"], [data-look="festival"]) .rh .rh-yc .btn.rh-ycd,
+:root:is([data-look="neon"], [data-look="festival"]) .rh-yc .btn.rh-ycd { height: 44px; min-height: 44px; }
+
+/* Tuner: centered readout, no stray empty bar */
+:root:is([data-look="neon"], [data-look="festival"]) .tn-read { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-note { grid-row: auto; min-width: 0; min-height: 0; }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-note b { font-size: 96px; }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-note:not(.live):not(.done) b { color: var(--rr-text-2); }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-cues { display: flex; justify-content: space-between; width: min(100%, 280px); margin: 6px auto 0; font: 600 var(--type-caption, 12px) var(--sans); color: var(--rr-text-2); }
+:root:is([data-look="neon"], [data-look="festival"]) .tn-key { cursor: pointer; }
+
+/* Tab knobs: a quiet engraved mark so the five tabs read at a glance */
+:root:is([data-look="neon"], [data-look="festival"]) #tabs .tb-knob .tb-ic {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: rgba(246, 238, 224, .55);
+}
+:root:is([data-look="neon"], [data-look="festival"]) #tabs a[aria-current="page"] .tb-ic { color: #082422; }
+:root:is([data-look="neon"], [data-look="festival"]) #tabs .tb-ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+:root[data-look="festival"] #tabs .tb-knob .tb-ic { color: rgba(40, 30, 20, .55); }
+
+/* Editor: teal chords, sticky insert bar, no star row on a blank song */
+:root:is([data-look="neon"], [data-look="festival"]) .ce-ch { color: var(--rr-chord); font-weight: 700; }
+:root:is([data-look="neon"], [data-look="festival"]) .ed-hl .hc { color: var(--rr-chord); }
+:root:is([data-look="neon"], [data-look="festival"]) .ed-insert {
+  position: sticky; bottom: calc(var(--bar-h, 64px) + 4px); display: flex; gap: 6px; overflow-x: auto;
+  padding: 8px 4px; background: var(--rr-card); z-index: var(--z-bar);
+}
+:root:is([data-look="neon"], [data-look="festival"]) .ed-insert button { flex: none; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--rr-hairline); background: var(--rr-mesh); color: var(--rr-chord); font: 700 14px var(--sans); }
+body.cedit .metarow, body.cedit .sh-stars { display: none; }
+
+.paste-in textarea { width: 100%; min-height: 180px; margin: 8px 0 12px; padding: 10px; border-radius: 10px; border: 1px solid var(--rr-hairline, var(--rim)); background: var(--rr-card, var(--card)); color: var(--fg); font: 500 16px / 1.4 var(--sans); }
+/* Drag chords */
+.nudge-lift { transform-origin: center; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); z-index: 5; position: relative; }
+.nudge-caret { position: absolute; width: 2px; background: var(--rr-chord, #20E0D0); pointer-events: none; }
+.ce-line, .sheet .pr, .sheet .ly { position: relative; }
+body.nudging { cursor: grabbing; }
+body.nudge-on .sheet .c[data-ch] { cursor: grab; touch-action: pan-y; }
+body.nudge-on .sheet .tls { cursor: grab; touch-action: pan-y; }
+body.nudge-on .sheet .tls.nudge-lift { z-index: 6; }
+
+/* Live playback / Gig: only the chord you're on lights up, with a teal sweep. */
+:root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls.past { opacity: .55; }
+:root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls.on {
+  box-shadow: inset 3px 0 0 #20E0D0, 0 0 12px rgba(32, 224, 208, .45);
+}
+:root[data-look="festival"] body.staged .sheet .tls.on {
+  box-shadow: inset 3px 0 0 #065F5B, 0 0 10px rgba(6, 95, 91, .28);
+}
+:root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls.on::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--tl-p, 0) * 100%);
+  background: color-mix(in srgb, #20E0D0 32%, transparent); pointer-events: none;
+}
+:root[data-look="festival"] body.staged .sheet .tls.on::after {
+  background: color-mix(in srgb, #065F5B 22%, transparent);
+}
+:root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls.on b,
+:root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls b { position: relative; z-index: 1; }
+
+/* First launch: cream plate for the main action, outline for the other */
+:root:is([data-look="neon"], [data-look="festival"]) .rd-level #lq-new {
+  background: linear-gradient(var(--rr-plate-top), var(--rr-plate-bottom)); color: var(--rr-plate-text); border: 1px solid var(--rr-plate-edge);
+}
+:root:is([data-look="neon"], [data-look="festival"]) .rd-level #lq-play { background: transparent; color: var(--rr-text); border: 1px solid var(--rr-hairline); box-shadow: none; }

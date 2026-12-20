@@ -91,10 +91,10 @@ export function bindStatBar() {
 export function statNotices() {
   if (fame.length) {
     const said = fame; fame = [];
-    const line = x => x.kind === "fade" ? `${n(x.lost)} fans drifted away while you were off the road`
-      : x.kind === "warn" ? `Your crowd is thinning at the ${x.venue}. Play tonight to keep it`
-      : x.kind === "down" ? `Back to the ${x.venue}. Play ${3} shows there to win the ${x.from} back`
-      : `You won the ${x.venue} back!`;
+    const line = x => x.kind === "fade" ? `${n(x.lost)} fans took a quieter week. Play a song when you are ready.`
+      : x.kind === "warn" ? `A few nights off at the ${x.venue}. One song tonight keeps the room warm.`
+      : x.kind === "down" ? `You are back at the ${x.venue}. Play ${3} shows there to return to the ${x.from}.`
+      : `You won the ${x.venue} back.`;
     said.forEach((x, i) => setTimeout(() => toast(line(x)), 700 + i * 2600));
   }
   if (rained.length) { const k = rained.length; rained = []; setTimeout(() => toast(`${k === 1 ? "A Rain check covered last night" : `${k} Rain checks covered the nights you missed`}. Your streak is safe.`), 600); }
@@ -134,9 +134,17 @@ const TABS = [
 const KNOB_OFF = "art/tabbar/knob-off.webp";
 const KNOB_LIT = "art/tabbar/knob-lit.webp";
 const KNOB_LIT_RR = "art/tabbar/knob-lit-teal.webp";
-const knobHtml = () => {
+const TAB_IC = {
+  road: '<path d="M4 18c4-8 12-8 16 0"/><circle cx="12" cy="8" r="2.2"/>',
+  songbook: '<path d="M6 5h9a3 3 0 0 1 3 3v11H9a3 3 0 0 0-3 3z"/><path d="M6 5v14"/>',
+  rehearse: '<path d="M5 16V8l7-3 7 3v8l-7 3z"/>',
+  tour: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 6V4h8v2"/>',
+  me: '<circle cx="12" cy="9" r="3"/><path d="M6 19c1.5-3 10.5-3 12 0"/>'
+};
+const knobHtml = k => {
   const lit = ["neon", "festival"].includes(document.documentElement.dataset.look) ? KNOB_LIT_RR : KNOB_LIT;
-  return `<span class="tb-knob" aria-hidden="true"><img class="tb-off" src="${KNOB_OFF}" alt="" draggable="false"><img class="tb-on" src="${lit}" alt="" draggable="false"></span>`;
+  const ic = TAB_IC[k] ? `<svg class="tb-ic-svg" viewBox="0 0 24 24" aria-hidden="true">${TAB_IC[k]}</svg>` : "";
+  return `<span class="tb-knob" aria-hidden="true"><img class="tb-off" src="${KNOB_OFF}" alt="" draggable="false"><img class="tb-on" src="${lit}" alt="" draggable="false"><i class="tb-ic">${ic}</i></span>`;
 };
 function tabsEl() {
   let el = document.getElementById("tabs");
@@ -147,8 +155,7 @@ export function paintTabs(active) {
   const el = tabsEl();
   /* no dot on a tab (Grok's design list, 2026-11-19: a notification-style dot reads as Duolingo); the Tuner row on Me shows when
      the tuner hasn't been used lately. The knob bar is the bar in every look. */
-  const knob = knobHtml();
-  el.innerHTML = TABS.map(([k, href, label]) => `<a href="${href}" data-tab="${k}" aria-label="${esc(label)}"${k === active ? ' aria-current="page"' : ""}>${knob}<span class="tb-l">${esc(label)}</span></a>`).join("");
+  el.innerHTML = TABS.map(([k, href, label]) => `<a href="${href}" data-tab="${k}" aria-label="${esc(label)}"${k === active ? ' aria-current="page"' : ""}>${knobHtml(k)}<span class="tb-l">${esc(label)}</span></a>`).join("");
   document.body.classList.add("tabbed");
 }
 export function hideTabs() { document.body.classList.remove("tabbed"); }

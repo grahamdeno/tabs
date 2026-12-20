@@ -12,10 +12,14 @@ const CONFIGS = [
   { id: "390-dark", w: 390, h: 844, theme: "dark", set: "all" },
   { id: "390-light", w: 390, h: 844, theme: "light", set: "core" },
   { id: "375-dark", w: 375, h: 667, theme: "dark", set: "core" },
-  { id: "430-light", w: 430, h: 932, theme: "light", set: "core" }
+  { id: "430-light", w: 430, h: 932, theme: "light", set: "core" },
+  { id: "375-light", w: 375, h: 667, theme: "light", set: "core" },
+  { id: "430-dark", w: 430, h: 932, theme: "dark", set: "core" },
+  /* big text: the iPhone's text size read as 28 px (accessibility size 1), as readSysText in app.js would set it */
+  { id: "390-dark-big", w: 390, h: 844, theme: "dark", set: "core", big: 28 }
 ];
 const ONLY = process.env.AUDIT_ONLY ? process.env.AUDIT_ONLY.split(",") : null; /* walk only these journeys, for a re-run */
-const CORE = new Set(["J1", "J2", "J4", "J5", "J7", "J13"]);
+const CORE = new Set(["J1", "J2", "J4", "J5", "J7", "J13", "J18", "J19"]);
 const cors = { "access-control-allow-origin": "*", "access-control-expose-headers": "retry-after" };
 const CHART = { found: true, title: "Harbor Lights", artist: "The Cape Fear", album: "Northern Coast", duration: 222, key: "G", capo: 0, tuning: "standard", bpm: 90, strum: "D DU UDU",
   sections: [{ name: "Verse", chords: "G D Em C", repeat: 1 }, { name: "Chorus", chords: "C G D", repeat: 1 }], confidence: "high" };
@@ -47,35 +51,43 @@ async function mocks(page, { words = WORDS, ai = true } = {}) {
   await page.route(/api\.getsong\.co/, r => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ search: [] }) }));
   await page.route(/itunes\.apple\.com/, r => r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ results: [TRACK] }) }));
   await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" }));
-  await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" })); /* 5.22.0: the second lyric library */
-  await page.route(/api\.lyrics\.ovh/, r => r.fulfill({ status: 404, headers: cors, body: "{}" })); /* 5.22.0: the second lyric library */
   await page.route(/mzstatic\.com|ultimate-guitar|chordify|google\.com/, r => r.fulfill({ status: 200, contentType: "text/html", body: "<p>outside the app</p>" }));
   if (ai) await page.addInitScript(() => { try { localStorage.setItem("tabs.apikey.v1", "sk-ant-test"); } catch {} });
 }
 
-for (const cfg of CONFIGS) test(`walk ${cfg.id}`, { skip: skip(), timeout: 900000 }, async t => {
+const CFG = process.env.AUDIT_CFG ? process.env.AUDIT_CFG.split(",") : null; /* walk only these configs */
+for (const cfg of CONFIGS.filter(c => !CFG || CFG.includes(c.id))) test(`walk ${cfg.id}`, { skip: skip(), timeout: 900000 }, async t => {
   const dir = path.join(OUT, cfg.id); fs.mkdirSync(dir, { recursive: true });
   const rows = [];
-  let page, errs = [];
-  const open = async (lib, { home = true, mock = {}, noMock = false } = {}) => {
+  let page, errs = [], toasts = [];
+  const open = async (lib, { home = true, mock = {}, noMock = false, mic } = {}) => {
     if (page) await page.context().close().catch(() => {});
-    page = await phone({ after() {} }, lib, { home, viewport: { width: cfg.w, height: cfg.h }, prepare: noMock ? undefined : p => mocks(p, mock) });
+    const prep = async p => {
+      if (!noMock) await mocks(p, mock);
+      if (cfg.big) await p.addInitScript(px => { const set = () => { const r = document.documentElement; if (!r) return void document.addEventListener("readystatechange", set, { once: true }); r.style.setProperty("--sys-px", px + "px"); r.dataset.ax = px >= 40 ? "3" : px >= 28 ? "1" : ""; }; let watched = false; const watch = () => { if (watched || !document.documentElement) return; watched = true; new MutationObserver(() => { if (document.documentElement.dataset.ax !== "1") set(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-ax"] }); }; set(); watch(); document.addEventListener("readystatechange", watch); }, cfg.big);
+      /* the microphone: allowed gives a silent stream, denied refuses the way iOS does */
+      if (mic) await p.addInitScript(m => { const md = navigator.mediaDevices || {}; Object.defineProperty(navigator, "mediaDevices", { value: md, configurable: true }); md.getUserMedia = async () => { if (m === "denied") throw Object.assign(new Error("Permission denied"), { name: "NotAllowedError" }); const ac = new AudioContext(), d = ac.createMediaStreamDestination(); return d.stream; }; }, mic);
+    };
+    page = await phone({ after() {} }, lib, { home, viewport: { width: cfg.w, height: cfg.h }, prepare: prep });
     errs = []; page.on("pageerror", e => errs.push(String(e).slice(0, 160)));
+    await page.exposeFunction("__toast", m => toasts.push(m)).catch(() => {});
+    await page.evaluate(() => { const t = document.getElementById("toast"); if (t) new MutationObserver(() => { if (t.classList.contains("show") && t.textContent.trim()) window.__toast(t.textContent.trim()); }).observe(t, { attributes: true, attributeFilter: ["class"] }); });
     await page.waitForTimeout(500); await settled(page).catch(() => {});
   };
   const go = async h => { await page.evaluate(h => { location.hash = h; }, h); await page.waitForTimeout(650); await settled(page).catch(() => {}); };
-  const step = async (j, n, what, act, cost = 1) => {
+  const step = async (j, n, what, act, cost = 1, { limit = 12000, full = false } = {}) => {
     if (cfg.set === "core" && !CORE.has(j)) return;
     if (ONLY && !ONLY.includes(j)) return;
     const row = { j, n, what, ok: true, cost, note: "" }, t0 = Date.now();
-    try { await Promise.race([act(), new Promise((_, no) => setTimeout(() => no(new Error("step timed out")), 12000))]); }
+    try { await Promise.race([act(), new Promise((_, no) => setTimeout(() => no(new Error("step timed out")), limit))]); }
     catch (e) { row.ok = false; row.note = String(e.message || e).split("\n")[0].slice(0, 160); }
     row.ms = Date.now() - t0;
     await page.waitForTimeout(350);
     try { row.rules = await page.evaluate(RULES); row.hash = await page.evaluate(() => location.hash); } catch { row.rules = null; }
     row.errors = errs.splice(0);
+    row.toasts = toasts.splice(0);
     row.pic = `${j}-${String(n).padStart(2, "0")}.png`;
-    await page.screenshot({ path: path.join(dir, row.pic) }).catch(() => {});
+    await page.screenshot({ path: path.join(dir, row.pic), fullPage: full }).catch(() => {});
     rows.push(row);
   };
   const tap = sel => page.click(sel, { timeout: 5000 });
@@ -176,7 +188,7 @@ for (const cfg of CONFIGS) test(`walk ${cfg.id}`, { skip: skip(), timeout: 90000
   /* J13 The Tour: a stop, its card, a piece of a song */
   await open(libFor(cfg.theme));
   await step("J13", 1, "The Tour", async () => { await see(".rn-neck"); }, 0);
-  await step("J13", 2, "Tap the stop that glows", async () => { const id = await page.evaluate(() => (document.querySelector("[data-stop].now, .rn-stop.now [data-stop], .rd-node.now") || document.querySelector("[data-stop]:not([data-kind=box])"))?.dataset.stop); if (!id) throw new Error("no stop to tap"); await page.evaluate(i => document.querySelector(`[data-stop="${i}"]`).scrollIntoView({ block: "center" }), id); await page.waitForTimeout(250); await page.evaluate(i => document.querySelector(`[data-stop="${i}"]`).click(), id); await see(".rd-pop"); });
+  await step("J13", 2, "Tap the stop that glows", async () => { const id = await page.evaluate(() => (document.querySelector(".rd-node.cur, [data-stop].now") || document.querySelector("[data-stop]:not([data-kind=box])"))?.dataset.stop); if (!id) throw new Error("no stop to tap"); await page.evaluate(i => document.querySelector(`[data-stop="${i}"]`).scrollIntoView({ block: "center" }), id); await page.waitForTimeout(250); const bx = await page.locator(`[data-stop="${id}"]`).boundingBox(); await page.mouse.click(bx.x + bx.width / 2, bx.y + bx.height / 2); await see(".rd-pop"); });
   await step("J13", 3, "Tap the card's main button", async () => { const b = await page.$(".rd-pop .btn.primary, .rd-pop .btn"); if (!b) throw new Error("the card has no button"); await b.click(); await page.waitForTimeout(1200); });
   await step("J13", 4, "What opened", async () => { await page.waitForTimeout(600); }, 0);
   await step("J13", 5, "Test up", async () => { await go("#/"); const b = await page.$("#rn-testup, [data-testup], .rn-testup"); if (!b) throw new Error("no Test up at the top of the Tour"); await b.click(); await page.waitForTimeout(600); });
@@ -195,6 +207,91 @@ for (const cfg of CONFIGS) test(`walk ${cfg.id}`, { skip: skip(), timeout: 90000
   await step("J17", 4, "Merch", async () => { await go("#/merch"); }, 1);
   await step("J17", 5, "Charts", async () => { await go("#/charts"); }, 1);
   await step("J17", 6, "Support", async () => { await go("#/support"); }, 1);
+
+  /* J18 Time replay (section 3): one phone, the clock moved forward, the app reopened each time; what it says after 0, 1, 3, 8, 15 and 32 days */
+  const day0 = Date.now();
+  const at = async d => { await page.context().clock.setFixedTime(new Date(day0 + d * 86400e3)); await page.reload(); await page.waitForFunction(() => document.getElementById("app")?.childElementCount > 0); await page.waitForTimeout(700); await settled(page).catch(() => {}); };
+  await open(libFor(cfg.theme, { songs: played(LIB.songs, 0) }));
+  let n18 = 1;
+  for (const d of [0, 1, 3, 8, 15, 32]) {
+    await step("J18", n18++, `Day ${d}: the Tour`, async () => { await at(d); await go("#/"); }, 0);
+    await step("J18", n18++, `Day ${d}: Me`, async () => { await go("#/you"); }, 1);
+  }
+  await step("J18", n18++, "Day 32: Gigs (the month changed)", async () => { await go("#/tour"); }, 1);
+
+  /* J19 First use (first-use-audit.md): a fresh phone through its first week, the microphone allowed and refused */
+  for (const mic of ["allowed", "denied"]) {
+    const base19 = mic === "allowed" ? 1 : 20;
+    await open({ songs: [], sets: [], trash: [], settings: { theme: cfg.theme } }, { mock: { ai: false }, mic });
+    await step("J19", base19, `Mic ${mic}: first launch`, async () => { await page.waitForSelector("#app > *"); }, 0);
+    await step("J19", base19 + 1, `Mic ${mic}: answer the first question`, async () => { const b = await page.$(".gm [data-k=genre], .rd-level button, .ob button, #ob-go"); if (b) await b.click(); const ok = await page.$("#gm-ok, .rd-level [data-new]"); if (ok) await ok.click(); await page.waitForTimeout(700); });
+    await step("J19", base19 + 2, `Mic ${mic}: the first stop`, async () => { const b = await page.$(".rd-node.cur, #rn-now-open, [data-stop].now"); if (!b) throw new Error("no first stop to tap"); await b.click(); await page.waitForTimeout(900); const go2 = await page.$(".rd-pop .btn.primary, .rd-pop .btn"); if (go2) { await go2.click(); await page.waitForTimeout(1200); } });
+    await step("J19", base19 + 3, `Mic ${mic}: where listening starts`, async () => { await page.waitForTimeout(1500); }, 0);
+    await step("J19", base19 + 4, `Mic ${mic}: the tuner, Allow microphone`, async () => { await go("#/you"); await tap("#pf-r-tune"); await page.waitForTimeout(800); await page.getByText("Allow microphone").first().click({ timeout: 3000 }); await page.waitForTimeout(1500); }, 3);
+    await step("J19", base19 + 5, `Mic ${mic}: Rehearse, the first lesson`, async () => { await page.click("#tn-done, #tn-x", { timeout: 2000 }).catch(() => {}); await go("#/practice"); await page.waitForTimeout(500); const b = await page.$(".pr-go, .lesson .btn, .btn.primary"); if (b) { await b.click(); await page.waitForTimeout(1200); } await page.getByText("Start on the neck").first().click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(1500); }, 3);
+    if (mic === "allowed") for (const [i, d] of [[7, 1], [8, 3], [9, 8]]) await step("J19", i, `First week, day ${d}: back on the Tour`, async () => { await at(d); await go("#/"); }, 0);
+  }
+
+
+  /* J20 Every screen (the inventory in docs/audit/ux-audit.md): each page of the app, full length, with songs in it */
+  if (cfg.set === "all") {
+    await open(libFor(cfg.theme));
+    const setId = await page.evaluate(() => import(new URL("app.js", location.href)).then(m => m.data.sets?.[0]?.id || ""));
+    const ROUTES = [["#/", "Tour"], ["#/library", "Songbook"], ["#/song/a", "A song"], ["#/tour", "Gigs"], ["#/practice", "Rehearse"], ["#/practice/neck", "The neck"], ["#/you", "Me"], ["#/you/chords", "Me: Chords"], ["#/you/stats", "Me: Your stats"], ["#/playmap", "Map"], ["#/charts", "Charts"], ["#/merch", "Merch"], ["#/merch/looks", "Merch: looks"], ["#/support", "Support"], ["#/settings", "Settings"], ["#/trash", "Recently deleted"], ["#/gestures", "Tips and gestures"], ["#/sketch", "Sketch"], ...(setId ? [["#/set/" + setId, "A set"]] : []), ["#/duel/nonsense", "A broken duel link"], ["#/import/nonsense", "A broken share link"], ["#/nowhere", "An unknown address"]];
+    let n20 = 1;
+    for (const [h, label] of ROUTES) await step("J20", n20++, `Screen: ${label} (${h})`, async () => { await go(h); await page.waitForTimeout(400); }, 0, { full: true });
+  }
+
+  /* J21 Every row of a song's Tools, opened the way a person would */
+  if (cfg.set === "all") {
+    await open(libFor(cfg.theme), { home: false });
+    await go("#/song/a"); await see("#more");
+    const tabs21 = ["play", "practice", "song"]; let n21 = 1;
+    const close21 = async () => { await page.keyboard.press("Escape").catch(() => {}); await page.evaluate(() => import(new URL("dial.js", location.href)).then(m => m.closeDial?.()).catch(() => {})); await page.waitForTimeout(200); await page.evaluate(() => { document.querySelectorAll(".dial").forEach(e => e.remove()); document.querySelectorAll(".ask, .menu").forEach(e => e.remove()); document.getElementById("layer").innerHTML = ""; }); await page.waitForTimeout(250); if (!/#\/song\/a/.test(await page.evaluate(() => location.hash))) { await go("#/song/a"); await see("#more"); } };
+    for (const tb of tabs21) {
+      await page.evaluate(() => document.getElementById("more")?.click()); await see(".menu").catch(() => {}); await page.click(`.menu [data-tab="${tb}"]`, { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300);
+      const ids = await page.$$eval(".menu [data-m]", els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height > 0).map(e => e.dataset.m)).catch(() => []);
+      await step("J21", n21++, `Tools: the ${tb} tab`, async () => {}, 2);
+      await close21();
+      for (const id of ids) {
+        await step("J21", n21++, `Tools, ${tb}: ${id}`, async () => { await page.evaluate(() => document.getElementById("more")?.click()); await see(".menu"); await page.click(`.menu [data-tab="${tb}"]`, { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(250); await page.evaluate(id => { const b = [...document.querySelectorAll(`.menu [data-m="${id}"]`)].find(e => e.offsetParent); if (!b) throw new Error("row not shown"); b.click(); }, id); await page.waitForTimeout(900); }, 3);
+        await close21();
+      }
+    }
+  }
+
+  /* J22 Every other sheet and question card (the inventory), reached by its button where there is one */
+  if (cfg.set === "all") {
+    let n22 = 1;
+    const viaCode = async (label, mod, call) => { await step("J22", n22++, `Sheet: ${label}`, async () => { await page.evaluate(([mod, call]) => Promise.all([import(new URL(mod, location.href)), import(new URL("app.js", location.href))]).then(([m, a]) => { const song = a.data.songs[0]; const [fn, kind] = call.split(":"), A = { none: [], song: [song], q: ["harbor lights"], words: [{ title: "Harbor Lights" }, { title: "Harbor Lights" }, () => {}], paste: ["G D Em C\ngrey boats lean on the harbor wall"], bad: ["nonsense"], songcb: [song, () => {}], cb: [() => {}], opts: [{}], songtrue: [song, true] }[kind]; return m[fn](...A); }), [mod, call]); await page.waitForTimeout(900); }, 0); await page.keyboard.press("Escape").catch(() => {}); await page.evaluate(() => { document.querySelectorAll(".ask, .menu, .tn, #tuner").forEach(e => e.remove()); document.getElementById("layer").innerHTML = ""; }); };
+    const viaTap = async (label, h, sel, cost = 2) => { await step("J22", n22++, `Sheet: ${label}`, async () => { await go(h); await page.evaluate(s => { const el = document.querySelector(s); if (!el) throw new Error("no button: " + s); el.scrollIntoView({ block: "center" }); el.click(); }, sel); await page.waitForTimeout(900); }, cost); await page.keyboard.press("Escape").catch(() => {}); await page.evaluate(() => { document.querySelectorAll(".ask").forEach(e => e.remove()); document.getElementById("layer").innerHTML = ""; }); };
+    await open(libFor(cfg.theme, { trash: [{ type: "song", item: { ...LIB.songs[0], id: "z1" }, deletedAt: new Date(Date.now() - 86400e3).toISOString() }] }));
+    await viaTap("Your gig streak (the flame)", "#/", "#h-streak", 1);
+    await viaTap("Test up", "#/", "#rn-testup", 1);
+    await viaTap("Your name", "#/you", "#pf-name");
+    await viaTap("Milestones", "#/you", "#pf-miles");
+    await viaTap("A chord stamp", "#/you/chords", "[data-stamp]", 3);
+    await viaTap("A guitar in the shop", "#/merch", ".mc [data-gt]", 2);
+    await viaTap("Try it on", "#/merch", ".mc [data-id]", 2);
+    await step("J22", n22++, "Sheet: About this song (the link under the title)", async () => { await go("#/song/a"); await page.getByText("about this song").first().click({ timeout: 4000 }); await page.waitForTimeout(900); }, 2); await page.keyboard.press("Escape").catch(() => {}); await page.evaluate(() => { document.getElementById("layer").innerHTML = ""; });
+    await viaTap("About the map", "#/playmap", "#tm-info", 2);
+    await viaTap("Plant your flag", "#/playmap", "#tm-flag", 2);
+    await viaTap("Delete for good (Recently deleted)", "#/trash", "[data-forget]", 3);
+    await viaTap("Delete all (Recently deleted)", "#/trash", "#t-empty", 3);
+    for (const [label, mod, call] of [
+      ["More", "hud.js", "openMore:none"], ["Tuner", "tuner.js", "openTuner:none"], ["Tune-up check", "tuneup.js", "tuneUpCheck:song"],
+      ["Get the song", "findai.js", "getSong:q"], ["Chord chart with AI", "findai.js", "chartSheet:q"], ["Add the words", "findai.js", "wordsSheet:words"], ["What can I play next?", "findai.js", "nextSongs:none"],
+["Shared with you (a good link is not made here; a broken one)", "share.js", "renderImport:bad"], ["Play together", "share.js", "duetSheet:song"],
+      ["Add to set", "sets.js", "addToSet:song"], ["Listen", "listen.js", "listenSheet:songtrue"], ["YouTube video", "youtube.js", "youtubeSheet:song"],
+      ["Make it easier", "aitools.js", "easierSheet:song"], ["Spark tone", "aitools.js", "toneSheet:song"], ["Language practice", "german.js", "germanSheet:songcb"], ["Learn a language", "german.js", "langPicker:cb"],
+      ["Your guitarist", "maker.js", "makerSheet:opts"], ["Let me hear you (mic)", "opening.js", "micSheet:cb"], ["Build your guitar", "builder.js", "openBuilder:none"]
+    ]) await viaCode(label, mod, call);
+    /* the Show complete screen at the end of a gig: a short song played through */
+    await open(libFor(cfg.theme, { songs: [{ ...LIB.songs[0], id: "g", duration: 14 }], settings: { plainPlay: false } }), { home: false });
+    await step("J22", n22++, "Show complete (the end of a gig)", async () => { await go("#/song/g"); await tap("#play"); await page.waitForSelector(".gc", { timeout: 42000 }); }, 1, { limit: 45000, full: true });
+  }
+
+
 
   await page.context().close().catch(() => {});
   fs.writeFileSync(path.join(dir, "results.json"), JSON.stringify(rows, null, 1));

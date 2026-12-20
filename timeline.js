@@ -57,18 +57,29 @@ export function lineWeights(lineEl) {
   return chords.map((el, k) => ({ el, name: el.dataset.ch, w: share[k] / sum * bars }));
 }
 
+/* Beat ticks inside a glass bar: one mark between beats, so 1-2-3-4 or 1-2 reads at a glance. */
+function beatMarks(weight, beats) {
+  const n = Math.max(1, Math.round(weight * beats));
+  if (n < 2) return "";
+  return Array.from({ length: n - 1 }, (_, i) => `<i class="tl-bt" style="left:${((i + 1) / n * 100).toFixed(2)}%"></i>`).join("");
+}
+
 /* lines: a bar over every line that has chords. Called after the sheet is drawn. */
-export function tlDecorate(sheet) {
+export function tlDecorate(sheet, song) {
   document.body.classList.toggle("tl-lines", tlView() === "lines");
   sheet?.querySelectorAll(".tlb").forEach(b => b.remove());
   if (!sheet || tlView() !== "lines") return;
+  const beats = song?.beats || 4;
   sheet.querySelectorAll(":scope > .pr, :scope > .crow").forEach(line => {
     const ws = lineWeights(line);
     if (!ws.length) return;
     const bar = document.createElement("div");
     bar.className = "tlb";
     bar.setAttribute("aria-hidden", "true");
-    bar.innerHTML = ws.map(x => { const c = chordColor(x.name); return `<span class="tls" style="flex-grow:${x.w.toFixed(3)};--tl-bg:${c.bg};--tl-fg:${c.fg}">${esc(x.name)}</span>`; }).join("");
+    bar.innerHTML = ws.map(x => {
+      const c = chordColor(x.name);
+      return `<span class="tls" style="flex-grow:${x.w.toFixed(3)};--tl-bg:${c.bg};--tl-fg:${c.fg}"><b>${esc(x.name)}</b>${beatMarks(x.w, beats)}</span>`;
+    }).join("");
     line.prepend(bar);
   });
 }
@@ -88,6 +99,10 @@ export function tlTick(w, seq) {
     const k = [...line.querySelectorAll(".c[data-ch]")].indexOf(on);
     [...line.querySelectorAll(".tls")].forEach((s, i) => { s.classList.toggle("past", i < k); s.classList.toggle("on", i === k); });
   }
+  /* Live teal sweep: how far through the chord you're on, 0 at the attack, 1 as the next chord starts. */
+  const active = sheet.querySelector(".tls.on");
+  sheet.querySelectorAll(".tls").forEach(s => { if (s !== active) s.style.removeProperty("--tl-p"); });
+  if (active) active.style.setProperty("--tl-p", Math.max(0, Math.min(1, w.chordT ?? 0)).toFixed(3));
 }
 /* 5.12.0: a line fades out as it rises past the one you're on, and the lines further down fade in as they come up,
    fully there by two lines after the one you're on. Set on each line every frame from where it sits on the screen. */
@@ -114,5 +129,5 @@ function fadeLines(sheet) {
 export function tlStop() {
   document.querySelectorAll("#sheet > [style*='opacity']").forEach(el => el.style.removeProperty("opacity"));
   lit.lineOn = null;
-  document.querySelectorAll("#sheet .tls.on, #sheet .tls.past").forEach(s => s.classList.remove("on", "past"));
+  document.querySelectorAll("#sheet .tls.on, #sheet .tls.past").forEach(s => { s.classList.remove("on", "past"); s.style.removeProperty("--tl-p"); });
 }

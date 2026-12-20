@@ -88,6 +88,15 @@ function paintScore() {
   $("gg-combo").innerHTML = g.score.run >= 2 ? `${icon("check")}${g.score.run} in a row` : "";
 }
 
+function paintNext(g, counting) {
+  let el = document.getElementById("gg-next");
+  if (counting || !scroll.on || g.paused) { el?.remove(); return; }
+  const seq = diag.seq || [], i = Math.max(0, g.idx);
+  const next = seq[i + 1]?.name || seq[i]?.name;
+  if (!next) { el?.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "gg-next"; el.className = "gg-next"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = `Next: ${next}`;
+}
 function frame() {
   const g = gig;
   if (!g) return;
@@ -96,9 +105,10 @@ function frame() {
   const w = where(song);
   if (!w) return;
   /* section and Stage Gel */
-  const counting = !!document.querySelector(".countin");
+  const counting = !!document.querySelector(".countin, #st-open:not(.go)");
   $("gg-sec").textContent = counting ? "COUNT IN" : (w.sec || "Verse").toUpperCase();
   gigFrame(g, w.sec, scroll.on && !counting);
+  paintNext(g, counting);
   /* Road Ready 05: how far along the song is, as a hairline along the bottom edge */
   const prog = $("gg-prog"), pct = (w.progress * 100).toFixed(1) + "%";
   if (prog && prog.style.width !== pct) prog.style.width = pct;
@@ -204,6 +214,7 @@ function firstLine(g) {
 function hintShow(g) {
   /* Road Ready looks only: Green Room and Headliner keep the show as it was, and don't use up the one-time hint */
   if (g.hint || data.settings.used?.playHint || !["neon", "festival"].includes(document.documentElement.dataset.look)) return;
+  if (document.querySelector(".countin, #st-open:not(.go)")) return;
   markUsed("playHint");
   const el = document.createElement("div");
   el.className = "gg-hint"; el.id = "gg-hint";
@@ -298,6 +309,7 @@ export function closeGig(quiet = false) {
   g.unbind?.(); g.unbindIdle?.();
   stageClear();
   document.body.classList.remove("gigging");
+  document.getElementById("gg-next")?.remove();
   hideStrip();
   $("gg-say")?.remove(); document.body.classList.remove("held");
   gigHooks.on = false; gigHooks.held = false; gigHooks.credited = null; gigHooks.stopped = null; gigHooks.resume = null; gigHooks.leave = null;
