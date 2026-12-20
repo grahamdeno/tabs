@@ -84,6 +84,14 @@ export function tlDecorate(sheet, song) {
   });
 }
 
+/* The visible place of a chord: its glass segment when the timeline is on, else the letter over the word. */
+export function tlChordEl(el) {
+  const line = el?.closest?.(".pr, .crow");
+  if (!line) return el;
+  const k = [...line.querySelectorAll(".c[data-ch]")].indexOf(el);
+  return line.querySelectorAll(".tls")[k] || el;
+}
+
 const lit = { lineOn: null };
 
 /* Each frame while a song plays: w is the stage's "where" ({ b, idx, from, ... }) and seq the page's chord labels. */
@@ -106,7 +114,7 @@ export function tlTick(w, seq) {
 }
 /* 5.12.0: a line fades out as it rises past the one you're on, and the lines further down fade in as they come up,
    fully there by two lines after the one you're on. Set on each line every frame from where it sits on the screen. */
-const isRow = el => el.matches(".pr, .ly, .crow, .sec");
+const isRow = el => el.matches(".pr, .ly, .crow");
 function fadeLines(sheet) {
   const now = sheet.querySelector(":scope > .st-now");
   if (!now) return;

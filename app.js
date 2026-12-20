@@ -3,7 +3,7 @@ import { STAR_NAMES, starsOf, achSettle, profileOf, MAX_LENGTH, openingOn, spotT
 import { bindChordDrag, nudgeBusy, nudgeOn, saveSongBody, setNudgeOn } from "./nudge.js";
 import { openDial } from "./dial.js";
 import { setupFold, teardownFold } from "./fold.js";
-import { tlDecorate, chordColor, lineWeights } from "./timeline.js"; /* timeline (5.11.0; the way songs show since 5.12.0) */
+import { tlDecorate, tlChordEl, chordColor, lineWeights } from "./timeline.js"; /* timeline (5.11.0; the way songs show since 5.12.0) */
 import { $, app, esc, icon, layer, leaveHooks, oneHandMQ, onLeave, onScroll, toast, sound } from "./ui.js";
 import { addToSet, coverCache, coverDel, coverLoadAll, nextLine, nextUp, renderSet, setCtx, setRun, setSongs, setSetCtx } from "./sets.js";
 import { clearPortraitLeftovers, copyDiagnostics, loadLibrary, noteError } from "./store.js";
@@ -598,7 +598,7 @@ function layoutDiagrams(sheet, isChords) {
   showChordPop(null);
   const top = sheet.getBoundingClientRect().top;
   diag.seq = isChords ? [...sheet.querySelectorAll(".c[data-ch]")].map(el => ({
-    el, name: el.dataset.ch, y: el.getBoundingClientRect().top - top
+    el, name: el.dataset.ch, y: tlChordEl(el).getBoundingClientRect().top - top
   })) : [];
   diag.blocks = [...sheet.children].map(el => ({ el, y: el.getBoundingClientRect().top - top }));
   diag.focus = ["always", "playing", "off"].includes(data.settings.focus) ? data.settings.focus : "always";
@@ -1707,19 +1707,30 @@ function countIn(song, pre = null, lead = 0) {
     el.style.top = (innerHeight * READ_AT - 60) + "px";
     document.body.appendChild(el);
     const beats = song.beats || 4;
-    let n = beats;
     const t0 = performance.now();
+    let shown = 0, primed = false;
+    const closeOpen = () => {
+      const card = $("st-open");
+      if (!card) return;
+      card.classList.add("go");
+      setTimeout(() => card.remove(), 400);
+    };
     const tick = () => {
-      if (!scroll.on) { el.remove(); return resolve(false); }
-      if (n === 0) { el.remove(); return resolve(true); }
-      el.textContent = beats + 1 - n;
-      stageBeat(beats + 1 - n);
-      el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse");
-      click(n === beats);
-      if (n === 1 && pre) { const at = Math.max(0, beat - lead); scroll.preTimer = setTimeout(() => { if (scroll.on) pre(); }, at); }
-      n--;
-      /* 4.49.12: each beat is timed from the start, so a late timer doesn't push every later beat back */
-      scroll.countTimer = setTimeout(tick, Math.max(0, t0 + (beats - n) * beat - performance.now()));
+      if (!scroll.on) { el.remove(); $("st-open")?.remove(); return resolve(false); }
+      const elapsed = performance.now() - t0;
+      if (elapsed >= beats * beat && shown >= beats) { el.remove(); closeOpen(); return resolve(true); }
+      /* Show every number in order from the clock, so a late frame cannot skip or repeat a beat. */
+      const target = Math.min(beats, Math.floor(elapsed / beat) + 1);
+      while (shown < target) {
+        shown++;
+        el.textContent = String(shown);
+        stageBeat(shown);
+        el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse");
+        click(shown === 1);
+        if (shown === beats && pre && !primed) { primed = true; const at = Math.max(0, beat - lead); scroll.preTimer = setTimeout(() => { if (scroll.on) pre(); }, at); }
+      }
+      const nextAt = shown < beats ? t0 + shown * beat : t0 + beats * beat;
+      scroll.countTimer = setTimeout(tick, Math.max(0, nextAt - performance.now()));
     };
     tick();
   });

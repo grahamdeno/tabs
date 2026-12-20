@@ -13,7 +13,7 @@ const changed = new Set([
 
 // Which browser test files cover which app files.
 const COVERS = {
-  "app.js": ["app", "regress", "duet", "changes", "today", "swipe"],
+  "app.js": ["app", "regress", "duet", "changes", "today", "swipe", "countin", "playback"],
   "core.js": ["app", "changes", "today", "profile"],
   /* split from app.js (4.15.2) */
   "library.js": ["app", "regress", "a11y"], "audio.js": ["app"], "aihelp.js": ["playnext", "getsong", "app"],
@@ -37,14 +37,14 @@ const COVERS = {
   "editor.js": ["app", "regress", "strum"],
   "sketch.js": ["strum"], "strum.js": ["strum"],
   "store.js": ["app"],
-  "styles.css": ["regress", "a11y", "readable"],
+  "styles.css": ["regress", "a11y", "readable", "playback", "timeline"],
   "index.html": ["app", "a11y"],
   "sw.js": ["app"],
   "profile.js": ["profile"], "gstand.js": ["gstand", "profile"],
   "practice.js": ["practice"],
-  "gig.js": ["app", "gig"], "tour.js": ["app"], "charts.js": ["app"], "merch.js": ["app", "gig"], "hud.js": ["app"],
+  "gig.js": ["app", "gig", "a11y", "playback"], "tour.js": ["app"], "charts.js": ["app"], "merch.js": ["app", "gig"], "hud.js": ["app"],
   "road.js": ["app", "roadready", "opening", "roadneck"], "fretboard.js": ["app", "roadready", "roadneck"], "duel.js": ["app"], "share.js": ["app", "duet"], "listen.js": ["app", "getsong"], "playmap.js": ["app"],
-  "nudge.js": ["nudge"], "timeline.js": ["timeline"],
+  "nudge.js": ["nudge"], "timeline.js": ["timeline", "playback"], "stage.js": ["gig", "timeline", "countin", "playback"],
   "scene.js": ["app"], "drawer.js": ["app"], "dial.js": ["app"], "crop.js": ["app"], "louie.js": ["regress", "louie"]
 };
 const files = new Set();
