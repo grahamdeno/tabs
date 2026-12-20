@@ -319,9 +319,10 @@ test("tuner: guided acoustic walks the strings, the meter shows how far off, chr
   const read = () => page.evaluate(() => ({ note: document.getElementById("tn-n").textContent, say: document.getElementById("tn-say").textContent, tag: document.getElementById("tn-tag").textContent }));
   assert.equal((await read()).say, "Play the E string");
   assert.equal(await page.locator(".tn-opt.on").textContent(), "Acoustic");
-  /* 4.25.0: one pill says the tuning and the instrument; the note is big and always there */
+  /* 4.25.0: one pill says the tuning and the instrument; the heard note is big */
   assert.equal((await page.innerText("#tn-menubtn")).trim(), "Standard · Acoustic");
-  assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".tn-note b")).fontSize) >= 96), "the note is 96px");
+  assert.equal((await read()).note, "Listening");
+  assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".tn-note b")).fontSize) < 96), "idle Listening is not the giant note-letter size");
   assert.equal(await page.isVisible("#tn-menu"), false, "the menu starts closed");
   /* 5.17.0: in Light and Dark the headstock is a painting (art/tuner/); the older looks keep the flat drawing */
   const faceFill = () => page.evaluate(() => { const p = document.querySelector(".tn-paint"); return p ? p.getAttribute("href").replace(/\?.*$/, "") : getComputedStyle(document.querySelector(".tn-face rect")).fill; });
@@ -344,6 +345,7 @@ test("tuner: guided acoustic walks the strings, the meter shows how far off, chr
   const at = (hz, cents) => page.evaluate(f => { window.__hz = f; }, hz * 2 ** (cents / 1200));
   /* 2.16.1: an octave slip on the low E still reads E, 20 cents flat, not a far-off note */
   await at(82.41 * 2, -20); await page.waitForFunction(() => document.getElementById('tn-n').textContent === 'E' && document.getElementById('tn-say').textContent === 'Tighten the E string');
+  assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".tn-note b")).fontSize) >= 96), "the heard note is 96px");
   await at(0, 0);
   await at(82.41, -25); await page.waitForFunction(() => document.getElementById('tn-say').textContent === 'Tighten the E string');
   assert.deepEqual(await read(), { note: "E", say: "Tighten the E string", tag: "Too low" });
