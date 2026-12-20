@@ -8,7 +8,7 @@
 import { gelOf } from "./core.js";
 import { louie } from "./louie.js";
 import { diag, READ_AT, musicClock, usesMusic, chordTimes, isLine } from "./app.js";
-import { tlTick, tlStop } from "./timeline.js"; /* timeline: the 5.11.0 try-out */
+import { tlTick, tlStop, tlChordEl } from "./timeline.js"; /* timeline: the 5.11.0 try-out */
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -35,7 +35,7 @@ function chordYs() {
   const lastY = Math.max(0, ...(diag.blocks || []).map(b => b.y));
   along = { seq, y: seq.map(c => {
     const nx = ys.find(y => y > c.y + 2) ?? Math.max(c.y + 40, lastY);
-    const x = Math.max(0, Math.min(0.95, (c.el.getBoundingClientRect().left - box.left) / w));
+    const x = Math.max(0, Math.min(0.95, (tlChordEl(c.el).getBoundingClientRect().left - box.left) / w));
     return c.y + x * (nx - c.y);
   }) };
   return along.y;
@@ -58,7 +58,6 @@ export function where(song) {
   for (let i = 0; i < diag.blocks.length; i++) if (top + diag.blocks[i].y <= line) b = i;
   while (b < diag.blocks.length - 1 && !isLine(diag.blocks[b].el)) b++;
   let sec = null;
-  for (let i = b; i >= 0; i--) if (diag.blocks[i].el.classList.contains("sec")) { sec = diag.blocks[i].el.textContent.trim(); break; }
   let idx = -1, next = -1, from = -1, chordT = 0;
   const seq = diag.seq || [];
   if (seq.length) {
@@ -69,6 +68,10 @@ export function where(song) {
     for (let i = idx + 1; i < seq.length; i++) if (seq[i].name !== seq[idx].name) { next = i; break; }
     /* a chord played again in a row shows once, so the one you're on starts where its run began */
     from = idx; while (from > 0 && seq[from - 1].name === seq[from].name) from--;
+    /* Keep the lit line with the chord you're on, so its bar stays above those words. */
+    const row = seq[from]?.el?.closest(".pr, .crow, .ly");
+    const bi = row ? diag.blocks.findIndex(x => x.el === row) : -1;
+    if (bi >= 0) b = bi;
     const endI = next >= 0 ? next : seq.length;
     if (ct && clock != null) {
       const t0 = ct[from], t1 = endI < ct.length ? ct[endI] : (song.duration || (t0 != null ? t0 + 4 : null));
@@ -82,6 +85,7 @@ export function where(song) {
       if (y1 > chordSpan.y0) chordT = Math.max(0, Math.min(1, (yNow - chordSpan.y0) / (y1 - chordSpan.y0)));
     }
   }
+  for (let i = b; i >= 0; i--) if (diag.blocks[i].el.classList.contains("sec")) { sec = diag.blocks[i].el.textContent.trim(); break; }
   const end = Math.max(1, diag.blocks[diag.blocks.length - 1].y);
   return { b, sec, idx, next, from, chordT, progress: Math.max(0, Math.min(1, (line - top) / end)) };
 }
@@ -183,8 +187,7 @@ export function stageOpen(song, beats = 0) {
   el.setAttribute("role", "img"); el.setAttribute("aria-label", `Count in, ${beats} beats`);
   el.style.top = top + "px"; el.style.height = room + "px";
   el.dataset.beats = String(beats); el.dataset.size = String(size);
-  el.innerHTML = `<div class="so-in" aria-hidden="true"><div class="so-row"><span class="so-lou"></span><b class="so-n">${beats}</b></div>${small ? `<p class="so-s">${esc(small)}</p>` : ""}</div>`;
-  el.querySelector(".so-n").textContent = "";
+  el.innerHTML = `<div class="so-in" aria-hidden="true"><div class="so-row"><span class="so-lou"></span><b class="so-n"></b></div>${small ? `<p class="so-s">${esc(small)}</p>` : ""}</div>`;
   document.body.appendChild(el);
   el.querySelector(".so-lou").innerHTML = LOU(0, beats, size);
   el.dataset.y0 = String(scrollY);

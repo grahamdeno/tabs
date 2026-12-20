@@ -22,6 +22,7 @@ import { guitarSVG, guitarPic } from "./fretboard.js";
 import { showCallout, data, diag, scroll, viewing, startScroll, stopScroll, loopFactor, gigHooks, go, chordSVG, homeHooks, redraw, markUsed } from "./app.js";
 import { louie } from "./louie.js";
 import { where, sections, stageStart, stageClear, stageTick } from "./stage.js";
+import { tlStop } from "./timeline.js";
 import { gigDoneHere, gigFrame, gigOpen, gigPaused, gigResumed, hideStrip } from "./opening.js";
 
 let gig = null; /* the show on stage, or null */
@@ -358,6 +359,7 @@ function showComplete() {
   const why = [stretch.speed && "full speed", stretch.newChord && "a chord you're still learning", stretch.debut && "your first time through"].filter(Boolean);
   g.el.classList.remove("paused"); document.body.classList.remove("held"); gigHooks.held = false; $("gg-say")?.remove();
   g.el.classList.add("done");
+  tlStop(); /* the sheet behind Show complete comes back to full contrast */
   const totalFans = fans + 10 + earned.reduce((n, x) => n + x.fans, 0);
   /* the details every show complete lists: the song you played, what the show did, and the merch you can now get */
   const details = `

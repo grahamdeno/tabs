@@ -3958,7 +3958,8 @@ body.covered.staged .sheet > .st-now::before { background: rgba(255, 255, 255, .
 .gig.idle :is(.gg-x, .gg-mic, .gg-pause) { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
 @media (prefers-reduced-motion: reduce) { .gig :is(.gg-x, .gg-mic, .gg-pause), .gig.idle :is(.gg-x, .gg-mic, .gg-pause) { transition: none; } }
 /* the page itself lets the cover through (4.61.0): on the song screen the body no longer paints over it */
-body.covered { background: transparent; }
+body.covered { background: #141218; }
+body.covered .shead .meta .sh-ab, body.covered .sh-stars { color: #F6EEE0; }
 html:has(body.covered) { background: #141218; }
 
 /* Under a cover (4.61.1): the dock is real glass, the Tools icons are bright, the title bar fades into the glass */
@@ -6332,6 +6333,7 @@ body:has(.pastecard) :is(#tabs, .cmd.float) { visibility: hidden; } /* the knob 
 /* Song chart: a calm reading surface. Light drops the grain; Dark keeps the base. */
 :root[data-look="festival"] body:has(.app.viewer) { background: var(--rr-base); }
 :root[data-look="neon"] body:has(.app.viewer) { background: var(--rr-base); }
+:root:is([data-look="neon"], [data-look="festival"]) body.covered:has(.app.viewer) { background: #141218; }
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer { background: transparent; }
 /* Road Ready: glass bars whenever the timeline is on. Letters over the words stay for VoiceOver. */
 :root:is([data-look="neon"], [data-look="festival"]) body.tl-lines .sheet .tlb {
@@ -6436,7 +6438,8 @@ body.cedit .metarow, body.cedit .sh-stars { display: none; }
 /* Drag chords */
 .nudge-lift { transform-origin: center; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); z-index: 5; position: relative; }
 .nudge-caret { position: absolute; width: 2px; background: var(--rr-chord, #20E0D0); pointer-events: none; }
-.ce-line, .sheet .pr, .sheet .ly { position: relative; }
+.ce-line, .sheet .pr, .sheet .ly, .sheet .crow { position: relative; }
+.sheet :is(.pr, .crow) > .tlb { order: -1; }
 body.nudging { cursor: grabbing; }
 body.nudge-on .sheet .c[data-ch] { cursor: grab; touch-action: pan-y; }
 body.nudge-on .sheet .tls { cursor: grab; touch-action: pan-y; }
