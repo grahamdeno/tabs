@@ -125,13 +125,9 @@ function demoChord(song, force) {
     setTimeout(() => { if (!scroll.on && c.classList.contains("sel")) showChordPop(null); }, 3200);
     return true;
   }
-  coach(label, "Tap a chord to see how to play it", { ms: 0, pulse: true, place: "below" });
-  coachFlow = { song, timer: setTimeout(() => {
-    if (viewing !== song || scroll.on || used("chord") || !c.isConnected) return;
-    showChordPop(c);
-    coach(label, "Tap any chord to see how it's played", { ms: 2800, place: "below" });
-    coachFlow = { song, timer: setTimeout(() => { if (!scroll.on && c.classList.contains("sel")) showChordPop(null); coachFlow = null; playCoach(song); }, 3000) };
-  }, 5000) };
+  let hint = document.getElementById("song-hint");
+  if (!hint) { hint = document.createElement("p"); hint.id = "song-hint"; hint.className = "song-hint"; document.querySelector(".metarow")?.after(hint); }
+  hint.textContent = "Tap a chord to see how to play it.";
   return true;
 }
 function songCoach(song) {
@@ -142,7 +138,7 @@ function songCoach(song) {
 }
 function chordTapped(chord) {
   markUsed("chord");
-  if (!coachFlow) return;
+  if (!coachFlow) { if (viewing) playCoach(viewing); return; }
   clearTimeout(coachFlow.timer);
   const song = coachFlow.song;
   coachFlow = null;
@@ -151,6 +147,9 @@ function chordTapped(chord) {
 }
 function playCoach(song) {
   if (!songReady(song) || !$("play") || !coachTip("play")) return;
+  let hint = document.getElementById("song-hint");
+  if (!hint) { hint = document.createElement("p"); hint.id = "song-hint"; hint.className = "song-hint"; document.querySelector(".metarow")?.after(hint); }
+  if (hint) { hint.textContent = "Press Play when you are ready."; markUsed("play"); return; }
   coach($("play"), "Press play when you're ready", { ms: 5000, pulse: true, place: "above" });
 }
 // While playing: the pause badge fades in and out (without pausing).
@@ -202,7 +201,7 @@ function demoSearch(force) {
 function searchOpened() {
   markUsed("searchInvite");
   if (!coachTip("search")) return;
-  setTimeout(() => { const bar = document.querySelector(".cmd"); if (bar && searching) coach(bar, "", { ms: 7000, place: "below", fixed: true, html: SEARCH_LIST() }); }, 380);
+  setTimeout(() => { const bar = document.querySelector(".cmd"); if (bar && searching && !document.querySelector(".sr-quiet")) bar.insertAdjacentHTML("afterend", `<p class="sr-quiet song-hint">Search finds a song by name, or paste a chord sheet.</p>`); }, 380);
 }
 
 // Settings > Help > Tips & gestures: Show me replays a demo on a song (or the screen it belongs to).

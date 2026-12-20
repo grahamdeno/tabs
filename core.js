@@ -1290,6 +1290,32 @@ export function addChordNear(body, i, n, chord, at = null) {
     return list;
   });
 }
+/* Move the n-th chord of lyric line i (reading order) to character position `pos` in that line's words.
+   The words never change: only the chord's place on the chord line, or the [Chord] markers on an inline line.
+   A place already taken by another chord on the same line is nudged right, then left, so two chords never share a column.
+   An edit that changes nothing returns the sheet as it was. */
+export function moveChordTo(body, i, n, pos) {
+  const ln = chordModel(body).find(l => l.kind === "lyric" && l.i === i);
+  if (!ln) return body;
+  const sorted = [...ln.chords].sort((a, b) => a.pos - b.pos);
+  if (n < 0 || n >= sorted.length) return body;
+  const text = ln.text, max = text.length;
+  let at = Math.max(0, Math.min(max, Math.round(Number(pos) || 0)));
+  const taken = new Set(sorted.filter((_, k) => k !== n).map(c => c.pos));
+  if (taken.has(at)) {
+    let r = at + 1, l = at - 1;
+    while (r <= max && taken.has(r)) r++;
+    while (l >= 0 && taken.has(l)) l--;
+    at = r <= max ? r : l >= 0 ? l : at;
+  }
+  if (sorted[n].pos === at) return body;
+  const chords = sorted.map((c, k) => k === n ? { pos: at, chord: c.chord } : { pos: c.pos, chord: c.chord }).sort((a, b) => a.pos - b.pos);
+  return writeLine(body, ln, text, chords);
+}
+/* The lyric text of line i, unchanged by a chord move. Used by tests and by the drag. */
+export function lyricTextOf(body, i) {
+  return chordModel(body).find(l => l.kind === "lyric" && l.i === i)?.text ?? "";
+}
 /* A row of chords with no words (an intro, an interlude): set its chords, or remove it with an empty list. */
 export function setChordLine(body, i, chords) {
   const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n");

@@ -189,10 +189,11 @@ export function openTuner(tuning = "standard", onClose, opts = {}) {
       </div>
       </div>
       <div class="tn-read">
-        <div class="tn-note"><b id="tn-n">–</b><sub id="tn-o"></sub></div>
+        <div class="tn-note"><b id="tn-n">Listening</b><sub id="tn-o"></sub></div>
         <div class="tn-sayrow"><i class="tn-lamp" id="tn-lamp" aria-hidden="true"></i><span class="tn-say" id="tn-say" role="status">Starting the microphone…</span></div>
         <div class="tn-c" id="tn-c"></div>
       </div>
+      <div class="tn-cues" aria-hidden="true"><span>Flat, tune up</span><span>In tune</span><span>Sharp, tune down</span></div>
       <div class="tn-gauge" id="tn-gauge">
         <div class="tn-win" id="tn-win">
           <div class="tn-meter" id="tn-meter">${ticks()}<i class="tn-mid"></i><i class="tn-dot idle" id="tn-dot"><span id="tn-tag"></span></i></div>
@@ -328,7 +329,7 @@ function idle(t) {
   $("tn-lamp")?.classList.remove("on");
   if ($("tn-pill")) $("tn-pill").textContent = "";
   if (t.finished && t.mode !== "chromatic") return;
-  $("tn-n").textContent = "–"; $("tn-o").textContent = ""; $("tn-c").textContent = "";
+  $("tn-n").textContent = "Listening"; $("tn-o").textContent = ""; $("tn-c").textContent = "";
   layer.querySelector(".tn-note")?.classList.remove("glow", "live");
   if (t.mode === "chromatic") return t.say("Play a note");
   const notes = TUNINGS[t.tuning].notes;
