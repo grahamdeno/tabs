@@ -440,6 +440,39 @@ test("4.63.0 a chord over a wide space between words stands alone on the page", 
   assert.deepEqual(drawn, [":la", ":la", "G:", ":land"]);
 });
 
+test("drag a chord left or right over the words: the lyric stays, the chord lands on the new letter", () => {
+  const body = "[Verse]\nG              D\nSaw the harbor lights come on at six";
+  const harbor = "Saw the harbor lights come on at six".indexOf("harbor");
+  const moved = C.moveChordTo(body, 2, 0, harbor);
+  assert.equal(C.lyricTextOf(moved, 2), "Saw the harbor lights come on at six", "every lyric character stays");
+  const ln = C.chordModel(moved).find(l => l.kind === "lyric" && l.i === 2);
+  assert.equal(ln.chords.find(c => c.chord === "G").pos, harbor);
+  assert.equal(ln.chords.find(c => c.chord === "D").chord, "D");
+  const back = C.moveChordTo(moved, 2, 0, 0);
+  assert.equal(C.lyricTextOf(back, 2), "Saw the harbor lights come on at six");
+  assert.equal(C.chordModel(back).find(l => l.i === 2).chords.find(c => c.chord === "G").pos, 0);
+});
+test("drag a chord on an inline [G] line keeps the brackets and the words", () => {
+  const body = "[G]Walking [C]down the road";
+  const down = "Walking down the road".indexOf("down");
+  const moved = C.moveChordTo(body, 0, 1, down + 2);
+  assert.equal(C.lyricTextOf(moved, 0), "Walking down the road");
+  assert.match(moved, /\[C\]/);
+  assert.match(moved, /\[G\]/);
+  const ln = C.chordModel(moved).find(l => l.kind === "lyric");
+  assert.equal(ln.chords.find(c => c.chord === "C").pos, down + 2);
+});
+test("a chord moved onto another chord's column is nudged, and a no-op move leaves the sheet as it was", () => {
+  const body = "G     D\nla la land";
+  const ln = C.chordModel(body).find(l => l.kind === "lyric");
+  const dPos = ln.chords.find(c => c.chord === "D").pos;
+  const moved = C.moveChordTo(body, ln.i, 0, dPos);
+  const after = C.chordModel(moved).find(l => l.kind === "lyric");
+  assert.notEqual(after.chords.find(c => c.chord === "G").pos, after.chords.find(c => c.chord === "D").pos);
+  assert.equal(C.lyricTextOf(moved, ln.i).replace(/\s+/g, " ").trim(), "la la land");
+  assert.equal(C.moveChordTo(body, ln.i, 0, ln.chords[0].pos), body);
+});
+
 test("chords used are listed in order", () => {
   assert.deepEqual(C.chordsUsed("A    D\nla la\n[E]la [A]la"), ["A", "D", "E"]);
 });
@@ -513,7 +546,7 @@ test("known chords are ranked by how many songs use them", () => {
 // ---------- Saving and play history ----------
 
 test("play history is kept as counts per day, and old timestamp lists convert", () => {
-  const now = Date.parse("2026-10-13T12:00");
+  const now = Date.parse("2026-12-13T12:00"); /* within 60 days of the run, so migrate does not prune the week */
   const old = [now - 864e5, now - 864e5 + 1000, now - 20 * 864e5];
   const d = C.migrate({ songs: [{ id: "a", title: "A", body: "G", plays: old }], settings: { v: 4 } });
   const s = d.songs[0];

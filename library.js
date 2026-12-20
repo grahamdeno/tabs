@@ -1,5 +1,5 @@
 // The Road: the Songbook (search, filters, the song list, swipes) and the paste card. Split from app.js (4.15.1); app.js re-exports what other files use.
-import { coachTip, demoSearch, dismissCoach, markUsed, searchOpened, tick, tipDue, tipsSeen, used } from "./coach.js";
+import { coachTip, dismissCoach, markUsed, searchOpened, tick, tipDue, tipsSeen, used } from "./coach.js";
 import { Tabs, artistSortName, detectPaste, gigCountdown, guessKey, indexLetter, knownChords, lastPlayed, nextSet, parseSheet, pickNudge, playCount, playsThisWeek, requestSong, searchSongs, sheetChords, sortSongs, untilLabel, weatherMood } from "./core.js";
 import { recentApple, searchApple } from "./listen.js";
 import { guitarIcon } from "./rock.js";
@@ -259,7 +259,8 @@ export function renderLibrary() {
   /* After the first song: invite a tap on search, which does more than find. */
   if ((used("chord") || tipsSeen().play) && tipDue("searchInvite") && !searching) setTimeout(() => {
     if (route().name !== "library" || layer.innerHTML || searching || document.activeElement === q || !coachTip("searchInvite")) return;
-    demoSearch();
+    const hint = document.querySelector(".cmd");
+    if (hint && !document.querySelector(".sr-quiet")) hint.insertAdjacentHTML("afterend", `<p class="sr-quiet song-hint">Search finds a song, or tap + to paste or write one.</p>`);
   }, 900);
 }
 
@@ -424,15 +425,36 @@ const addTools = () => {
     <button class="sr-write" id="sr-write">${icon("edit")}Write one from scratch</button>
     <input type="file" id="sr-photo" accept="image/*" hidden>`;
 };
-const pasteClip = async () => {
-  let text = "";
-  try { text = await navigator.clipboard.readText(); } catch { return toast("Long-press the bar and choose Paste"); }
-  if (!text.trim()) return toast("Nothing to paste yet. Copy a chord sheet first.");
-  const link = text.match(/#\/import\/([zj][A-Za-z0-9_-]+)/);
+const takePaste = text => {
+  if (!String(text || "").trim()) return toast("Nothing to paste yet. Copy a chord sheet first.");
+  const link = String(text).match(/#\/import\/([zj][A-Za-z0-9_-]+)/);
   if (link) { $("q")?.blur(); return renderImport(link[1]); }
-  if (text.trim().split("\n").filter(l => l.trim()).length < 2) { query = text.trim(); const qi = $("q"); if (qi) qi.value = query; $("clear").hidden = false; return renderList(); }
+  if (String(text).trim().split("\n").filter(l => l.trim()).length < 2) { query = String(text).trim(); const qi = $("q"); if (qi) qi.value = query; $("clear").hidden = false; return renderList(); }
   $("q")?.blur();
   showPasteCard(detectPaste(text));
+};
+const pasteSheet = () => {
+  layer.innerHTML = `<div class="scrim" id="paste-scrim"></div>
+    <div class="panel card paste-in" role="dialog" aria-label="Paste a song">
+      <h2>Paste a song</h2>
+      <p class="ed-hint">Paste a chord sheet here. Louie reads the chords and the words.</p>
+      <textarea id="paste-box" rows="10" aria-label="Chord sheet" placeholder="Paste the song here"></textarea>
+      <div class="actions"><button class="btn" id="paste-x">Cancel</button><button class="btn primary" id="paste-go">Use this sheet</button></div>
+    </div>`;
+  const close = () => { layer.innerHTML = ""; };
+  $("paste-scrim").onclick = close; $("paste-x").onclick = close;
+  $("paste-go").onclick = () => { const t = $("paste-box").value; close(); takePaste(t); };
+  $("paste-box").addEventListener("paste", e => {
+    const t = e.clipboardData?.getData("text") || "";
+    if (t.trim()) { e.preventDefault(); close(); takePaste(t); }
+  });
+  setTimeout(() => $("paste-box")?.focus({ preventScroll: true }), 50);
+};
+const pasteClip = async () => {
+  let text = "";
+  try { text = await navigator.clipboard.readText(); } catch { return pasteSheet(); }
+  if (!text.trim()) return pasteSheet();
+  takePaste(text);
 };
 function bindAddTools(list) {
   $("sr-paste")?.addEventListener("click", pasteClip);

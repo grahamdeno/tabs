@@ -131,7 +131,7 @@ function shopHTML() {
   const st = shopState(data), pic = id => guitarPic(id) ? `<img src="${guitarPic(id)}" alt="" aria-hidden="true" loading="lazy">` : "";
   const row = g => { const sy = shopSay(g, st);
     return `<button class="mc-gt${g.owned ? " own" : ""}${g.id === st.chosen ? " on" : ""}${g.open || g.owned ? "" : " locked"}" data-gt="${g.id}" aria-label="${esc(g.name)}, ${GROUPS[g.group]}. ${esc(sy.say)}${g.next ? ". Next up" : ""}">
-      <span class="mc-gt-pic">${pic(g.id)}</span><span class="mc-gt-t"><b>${esc(g.name)}</b><small>${GROUPS[g.group]}</small>${g.next ? `<i class="mc-next">NEXT UP</i>` : ""}</span><span class="mc-gt-s">${sy.tag}</span></button>`; };
+      <span class="mc-gt-pic">${pic(g.id)}</span><span class="mc-gt-t"><b>${esc(g.name)}</b><small>${GROUPS[g.group]}</small>${sy.tag}${g.next ? `<i class="mc-next">NEXT UP</i>` : ""}</span></button>`; };
   return `<h2 class="mc-h"><span>Guitar shop</span><small>looks only, yours to keep</small></h2>
     <p class="mc-sub">Each new venue opens more guitars. A guitar changes how your guitar looks, nothing else.</p>
     ${st.chosen ? `<button class="mc-gt-leg" id="mc-gt-leg">Use the guitar of the tour I'm on</button>` : ""}

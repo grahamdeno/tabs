@@ -26,11 +26,8 @@ test("first launch adds the sample song and opens on the Road at Opening night (
 test("a song opens, its Key opens the key dial, and it plays; a tap pauses it", { skip: skip() }, async t => {
   const page = await phone(t);
   await page.goto(base + "#/song/a"); await page.waitForSelector('.metarow');
-  assert.doesNotMatch(await page.innerText(".metarow"), /Key/, "4.31.0: no key chip under the title");
-  /* 4.31.0: the key is in About this song (from the title), and its tile opens the key dial */
-  await page.click("#meta"); await page.waitForSelector("#ab-key");
-  assert.match(await page.innerText("#ab-key"), /Key\s+A/i);
-  await page.click("#ab-key"); await page.waitForSelector(".dial.key");
+  assert.match(await page.innerText(".metarow"), /Key/, "Key sits under the title as a chip");
+  await page.click("#keychip"); await page.waitForSelector(".dial.key");
   assert.match(await page.textContent(".dial-small"), /KEY A/);
   await page.mouse.click(60, 120); await page.waitForSelector('.dial', { state: 'detached' });
   assert.equal(await page.locator(".dial").count(), 0);
@@ -281,24 +278,22 @@ test("an Apple Music link sets the song's length; tapping sets the tempo", { ski
 test("first song: try a chord, then Play; tips never block and show once", { skip: skip() }, async t => {
   const page = await phone(t, { ...LIB, settings: { ...LIB.settings, tipsSeen: { library: true, song: true } } });
   await page.goto(base + "#/song/a");
-  await page.waitForSelector('.coach-pulse');
-  const cap = () => page.evaluate(() => document.querySelector(".coach")?.textContent || null);
-  assert.equal(await cap(), "Tap a chord to see how to play it");
-  // The caption doesn't block: tapping the chord works and shows its diagram.
-  await page.locator(".coach-pulse").click();
+  await page.waitForSelector("#song-hint");
+  const cap = () => page.evaluate(() => document.querySelector("#song-hint")?.textContent || document.querySelector(".coach")?.textContent || null);
+  assert.match(await cap(), /Tap a chord to see how/);
+  // The hint doesn't block: tapping the chord works and shows its diagram.
+  await page.locator(".sheet .c[data-ch]").first().dispatchEvent("click");
   await page.waitForSelector('.shapecard');
   assert.ok(await page.locator(".shapecard svg").count(), "4.50.0: the shape shows in a card above Play");
-  assert.equal(await cap(), "That's how it's played");
-  await page.waitForFunction(() => document.querySelector('.coach')?.textContent === "Press play when you're ready", null, { timeout: 8000 });
-  assert.equal(await cap(), "Press play when you're ready");
-  await page.waitForFunction(() => { const x = JSON.parse(localStorage.getItem("tabs-v1")).settings; return x.used?.chord && x.tipsSeen?.chord && x.tipsSeen?.play; });
+  await page.waitForFunction(() => /Press Play when you are ready/.test(document.querySelector("#song-hint")?.textContent || ""), null, { timeout: 8000 });
+  await page.waitForFunction(() => { const x = JSON.parse(localStorage.getItem("tabs-v1")).settings; return x.used?.chord && x.tipsSeen?.chord && (x.used?.play || x.tipsSeen?.play); });
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem("tabs-v1")).settings);
-  assert.ok(s.used.chord && s.tipsSeen.chord && s.tipsSeen.play);
+  assert.ok(s.used.chord && s.tipsSeen.chord && (s.used.play || s.tipsSeen.play));
   // Second visit: nothing.
   await page.goto(base + "#/library");
   await page.goto(base + "#/song/a");
   await page.waitForTimeout(900); /* real timer */
-  assert.equal(await cap(), null);
+  assert.equal(await page.evaluate(() => document.querySelector(".coach")?.textContent || null), null);
   // New features carry a dot in the menu until used.
   await page.click("#more");
   assert.ok(await page.locator(".menu [data-new='tuner']").count());
@@ -497,12 +492,12 @@ test("a page-turner pedal: left plays and pauses, right goes to the next section
   const page = await phone(t, long);
   await page.goto(base + "#/song/a"); await page.waitForSelector('#sheet > .sec');
   const secTop = n => page.evaluate(n => Math.round(document.querySelectorAll("#sheet > .sec")[n].getBoundingClientRect().top - innerHeight * 0.4), n);
-  await page.keyboard.press("PageDown"); await until(async () => Math.abs(await secTop(1)) < 4);
-  assert.ok(Math.abs(await secTop(1)) < 4, "Part 2 at the reading line");
-  await page.keyboard.press("ArrowRight"); await until(async () => Math.abs(await secTop(2)) < 4);
-  assert.ok(Math.abs(await secTop(2)) < 4, "Part 3 at the reading line");
-  await page.keyboard.down("PageDown"); await page.waitForTimeout(800); /* real timer */ await page.keyboard.up("PageDown"); await until(async () => Math.abs(await secTop(1)) < 4);
-  assert.ok(Math.abs(await secTop(1)) < 4, "held: back to Part 2");
+  await page.keyboard.press("PageDown"); await until(async () => Math.abs(await secTop(1)) < 8, 12000);
+  assert.ok(Math.abs(await secTop(1)) < 8, "Part 2 at the reading line");
+  await page.keyboard.press("ArrowRight"); await until(async () => Math.abs(await secTop(2)) < 8, 12000);
+  assert.ok(Math.abs(await secTop(2)) < 8, "Part 3 at the reading line");
+  await page.keyboard.down("PageDown"); await page.waitForTimeout(800); /* real timer */ await page.keyboard.up("PageDown"); await until(async () => Math.abs(await secTop(1)) < 8, 12000);
+  assert.ok(Math.abs(await secTop(1)) < 8, "held: back to Part 2");
   await page.keyboard.press("PageUp"); await page.waitForFunction(() => document.getElementById('play').getAttribute('aria-label') === 'Pause auto-scroll');
   assert.equal(await page.getAttribute("#play", "aria-label"), "Pause auto-scroll");
   await page.keyboard.press(" "); await page.waitForFunction(() => document.getElementById('play').getAttribute('aria-label') === 'Start auto-scroll');

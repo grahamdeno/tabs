@@ -306,7 +306,7 @@ test("4.56.0 Louie's count-in: Louie and a big number stepping 1 to 4, the first
   assert.equal(await page.getAttribute("#st-open", "aria-label"), "Count in, 4 beats");
   assert.equal(await page.locator("#st-open .so-ch, #st-open .so-beats").count(), 0, "no shape tiles and no dots");
   assert.ok(await page.locator("#st-open .so-lou svg").count() === 1, "Louie");
-  assert.match(await page.textContent("#st-open .so-s"), /First: A · Strum: D-DU-UDU/);
+  assert.match(await page.textContent("#st-open .so-s"), /First(?: chord)?: A · Strum: D-DU-UDU/);
   const seen = await page.evaluate(() => new Promise(res => { const got = []; const iv = setInterval(() => { const x = document.querySelector("#st-open .so-n")?.textContent; if (x && got.at(-1) !== x) got.push(x); if (got.includes("4")) { clearInterval(iv); res(got); } }, 30); setTimeout(() => { clearInterval(iv); res(got); }, 9000); }));
   assert.deepEqual(seen.slice(0, 4), ["1", "2", "3", "4"], "the number counts the beats");
   const b = await page.evaluate(() => { const o = document.getElementById("st-open")?.getBoundingClientRect(), l = document.querySelector("#sheet .pr, #sheet .ly:not(.note), #sheet .crow")?.getBoundingClientRect(); return o && l ? [o.bottom, l.top] : null; });

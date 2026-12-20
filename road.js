@@ -260,7 +260,7 @@ function levelQuestion() {
   layer.innerHTML = `<div class="scrim"></div><div class="panel de-sheet rd-others rd-level" role="dialog" aria-modal="true" aria-label="Have you played guitar before?"><div class="grab"></div>
     <div class="pbody"><h2 class="rd-chk-t">Have you played guitar before?</h2><p class="easy-note">Tell Louie and he'll start you in the right place. You can change your mind later: Test up is at the top of the Tour.</p>
     <button class="btn primary rd-start" id="lq-new">New to guitar</button><button class="btn rd-start" id="lq-play">I already play</button></div></div>`;
-  document.getElementById("lq-new").focus();
+  if (matchMedia("(pointer: fine)").matches) document.getElementById("lq-new").focus({ preventScroll: true });
   document.getElementById("lq-new").onclick = () => { levelAnswered(data); Tabs.save(data); closeCheck(); renderRoad(); };
   document.getElementById("lq-play").onclick = () => { levelAnswered(data); Tabs.save(data); levelPicker(); };
 }
@@ -627,8 +627,8 @@ export function renderRoad() {
   const trip = song && plays && !st.today ? tripFor(song) : null;
   if (trip && say.mood !== "sleepy") say.text = `${trip.a} to ${trip.b} is the switch to warm up for ${song.title}.`;
   /* 4.70.0: a venue at risk, or one to win back, comes first */
-  if (v.warn) say.text = `Your crowd is thinning at the ${v.name}. Play a song tonight to keep it.`;
-  else if (v.down) say.text = `We're back at the ${v.name}. ${v.back} more show${v.back === 1 ? "" : "s"} and we win the ${v.next} back.`;
+  if (v.warn) say.text = `A few nights off at the ${v.name}. One song tonight keeps the room warm.`;
+  else if (v.down) say.text = `You are back at the ${v.name}. ${v.back} more show${v.back === 1 ? "" : "s"} and the ${v.next} is yours again.`;
   const ps = playableSongs(data, cur?.kind === "chord" ? cur.chord : "");
   const chip = !data.songs.length ? "" : ps.more > 0 ? `The ${esc(cur.chord)} chord opens <b>${ps.more} more</b> of your ${ps.of} songs`
     : `You can play <b>${ps.now} of your ${ps.of}</b> song${ps.of === 1 ? "" : "s"}`;

@@ -1,6 +1,7 @@
 // Tabs editor: editing a song in place (Sheet and Text views), adding a new
 // song, tap tempo and the chord picker.
 import { DRUM_BEATS, SPOTS_V, addChordLine, addChordNear, chordSlots, setChordLine, setChordNth, GROOVE, grooveText, TUNINGS, Tabs, chordFit, chordLine, chordModel, chordsUsed, detectTuning, guessKey, insertLines, lineOptions, looksLikeTab, notesUnder, renameSection, setLineText, setSungLine, sketchKey, sungLines, tapTempo, unpackNotes } from "./core.js";
+import { bindChordDrag } from "./nudge.js";
 import { $, SECTION_NAMES, app, ask, esc, icon, layer, onLeave, toast } from "./ui.js";
 import { coach, coachTip, demoTap, markUsed, takeDemo, tick } from "./coach.js";
 import { metroDrums } from "./audio.js";
@@ -307,6 +308,11 @@ function paintSheet(song, sheet) {
   sheet.classList.remove("focus");
   sheet.innerHTML = parts.join("");
   layoutChips(sheet);
+  bindChordDrag(sheet, {
+    always: true,
+    song: () => song,
+    commit: (next, before) => editChange(song, "Chord moved", () => { song.body = next; })
+  });
   document.fonts?.ready?.then(() => layoutChips(sheet));
   if (!sheet.ro && window.ResizeObserver) { let w = 0; sheet.ro = new window.ResizeObserver(() => { if (sheet.clientWidth !== w) { w = sheet.clientWidth; layoutChips(sheet); } }); sheet.ro.observe(sheet); }
 
@@ -517,8 +523,25 @@ function paintText(song) {
     </div>
     <input type="file" id="ed-photo" accept="image/*" hidden>
     <p class="ed-hint" id="ed-txhint">${textHint(song)}</p>
+    <div class="ed-insert" id="ed-insert" role="toolbar" aria-label="Insert a chord or section"></div>
     ${song.isNew ? "" : `<button class="danger" id="ed-delete" style="display:block;margin:28px auto 0">Delete Song</button>`}`;
   const ta = $("ed-body");
+  const paintInsert = () => {
+    const bar = $("ed-insert");
+    if (!bar) return;
+    const used = chordsUsed(ta.value || song.body || "");
+    const chords = (used.length ? used : ["G", "C", "D", "Em"]).slice(0, 8);
+    bar.innerHTML = ["[Verse]", "[Chorus]", ...chords.map(c => `[${c}]`)].map(tok => `<button type="button" data-ins="${esc(tok)}">${esc(tok)}</button>`).join("");
+    bar.querySelectorAll("[data-ins]").forEach(b => b.onclick = () => {
+      const tok = b.dataset.ins, a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a;
+      const pad = tok.startsWith("[") && tok.endsWith("]") && !["[Verse]", "[Chorus]"].includes(tok) ? tok : tok + "\n";
+      ta.value = ta.value.slice(0, a) + pad + ta.value.slice(z);
+      ta.selectionStart = ta.selectionEnd = a + pad.length;
+      ta.dispatchEvent(new Event("input"));
+      ta.focus({ preventScroll: true });
+    });
+  };
+  paintInsert();
   const tools = () => {
     const row = $("ed-toolrow"), has = !!ta.value.trim();
     $("ed-start") && ($("ed-start").hidden = !song.isNew || has);
@@ -535,6 +558,7 @@ function paintText(song) {
   ta.oninput = () => {
     $("ed-hl").innerHTML = hlText(ta.value);
     tools();
+    paintInsert();
     keepCaret();
     clearTimeout(textTimer);
     textTimer = setTimeout(() => flushText(song), 300);

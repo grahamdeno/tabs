@@ -47,6 +47,8 @@ export function chordTop(i) {
   return sheet && y != null ? sheet.getBoundingClientRect().top + y : null;
 }
 
+let chordSpan = { seq: null, from: -1, y0: 0 };
+
 /* where the song is: the current line, the current chord, the section, and how far along */
 export function where(song) {
   const sheet = $("sheet");
@@ -57,7 +59,7 @@ export function where(song) {
   while (b < diag.blocks.length - 1 && !isLine(diag.blocks[b].el)) b++;
   let sec = null;
   for (let i = b; i >= 0; i--) if (diag.blocks[i].el.classList.contains("sec")) { sec = diag.blocks[i].el.textContent.trim(); break; }
-  let idx = -1, next = -1, from = -1;
+  let idx = -1, next = -1, from = -1, chordT = 0;
   const seq = diag.seq || [];
   if (seq.length) {
     const clock = usesMusic(song) ? musicClock(song) : null, ct = clock !== null ? chordTimes(song) : null;
@@ -67,9 +69,21 @@ export function where(song) {
     for (let i = idx + 1; i < seq.length; i++) if (seq[i].name !== seq[idx].name) { next = i; break; }
     /* a chord played again in a row shows once, so the one you're on starts where its run began */
     from = idx; while (from > 0 && seq[from - 1].name === seq[from].name) from--;
+    const endI = next >= 0 ? next : seq.length;
+    if (ct && clock != null) {
+      const t0 = ct[from], t1 = endI < ct.length ? ct[endI] : (song.duration || (t0 != null ? t0 + 4 : null));
+      if (t0 != null && t1 != null && t1 > t0) chordT = Math.max(0, Math.min(1, (clock - t0) / (t1 - t0)));
+    } else {
+      const ys = chordYs(), yNow = line - top;
+      /* The first chord is already current when Play starts, before the reading line reaches it, so the sweep
+         starts from wherever the song is when that chord comes on, then runs to the next chord. */
+      if (chordSpan.seq !== seq || chordSpan.from !== from) chordSpan = { seq, from, y0: Math.min(ys[from] ?? yNow, yNow) };
+      const y1 = endI < ys.length ? ys[endI] : (ys[ys.length - 1] ?? chordSpan.y0) + 48;
+      if (y1 > chordSpan.y0) chordT = Math.max(0, Math.min(1, (yNow - chordSpan.y0) / (y1 - chordSpan.y0)));
+    }
   }
   const end = Math.max(1, diag.blocks[diag.blocks.length - 1].y);
-  return { b, sec, idx, next, from, progress: Math.max(0, Math.min(1, (line - top) / end)) };
+  return { b, sec, idx, next, from, chordT, progress: Math.max(0, Math.min(1, (line - top) / end)) };
 }
 
 /* ---- drawing on the sheet ---- */
@@ -163,7 +177,7 @@ export function stageOpen(song, beats = 0) {
   if (room < 96) return; /* started further down: no room, and nothing to say */
   const tight = room < 200, size = tight ? 64 : 96;
   const strum = (String(song.body || "").match(/strum:\s*([dux\- ]+)/i) || [])[1]?.trim().toUpperCase();
-  const small = [first && `First: ${first}`, strum && `Strum: ${strum}`].filter(Boolean).join(" · ");
+  const small = [first && `First chord: ${first}`, strum && `Strum: ${strum}`].filter(Boolean).join(" · ");
   const el = document.createElement("div");
   el.id = "st-open"; el.className = "st-open" + (tight ? " tight" : "");
   el.setAttribute("role", "img"); el.setAttribute("aria-label", `Count in, ${beats} beats`);

@@ -44,6 +44,7 @@ const COVERS = {
   "practice.js": ["practice"],
   "gig.js": ["app", "gig"], "tour.js": ["app"], "charts.js": ["app"], "merch.js": ["app", "gig"], "hud.js": ["app"],
   "road.js": ["app", "roadready", "opening", "roadneck"], "fretboard.js": ["app", "roadready", "roadneck"], "duel.js": ["app"], "share.js": ["app", "duet"], "listen.js": ["app", "getsong"], "playmap.js": ["app"],
+  "nudge.js": ["nudge"], "timeline.js": ["timeline"],
   "scene.js": ["app"], "drawer.js": ["app"], "dial.js": ["app"], "crop.js": ["app"], "louie.js": ["regress", "louie"]
 };
 const files = new Set();

@@ -1,5 +1,6 @@
 // Tabs app: screens and interaction. core.js holds the logic that has unit tests.
-import { STAR_NAMES, starsOf, achSettle, profileOf, MAX_LENGTH, openingOn, spotTimes, liningDue, practicing, practiceRate, keyGap, journalPractice, addSync, handMove, mergeSyncs, syncSeconds, syncWhere, playCredited, playSongs, soundOffset, germanBlocks, sungText, deSource, DE_LEVELS, Tabs, SPEEDS, playsThisWeek, playCount, sortSongs, TUNINGS, detectTuning, parseBlocks, wrapTab, guessKey, transposeKey, prefersFlats, chordShape, appleTrackId, VERSION, restyle, firstLyric, bodyCapo, journalTime, journalGot, streakMoment, knownChords, questsSettle, merchWorn, LANGS, langOf, langChosen, deLangOk, looksOwned, shownTheme, axOf } from "./core.js";
+import { STAR_NAMES, starsOf, achSettle, profileOf, MAX_LENGTH, openingOn, spotTimes, liningDue, practicing, practiceRate, keyGap, journalPractice, addSync, handMove, mergeSyncs, syncSeconds, syncWhere, playCredited, playSongs, soundOffset, germanBlocks, sungText, deSource, DE_LEVELS, Tabs, SPEEDS, playsThisWeek, playCount, sortSongs, TUNINGS, detectTuning, parseBlocks, wrapTab, guessKey, transposeKey, prefersFlats, chordShape, appleTrackId, VERSION, restyle, firstLyric, bodyCapo, journalTime, journalGot, streakMoment, knownChords, questsSettle, merchWorn, LANGS, langOf, langChosen, deLangOk, looksOwned, shownTheme, axOf, chordModel } from "./core.js";
+import { bindChordDrag, nudgeBusy, nudgeOn, saveSongBody, setNudgeOn } from "./nudge.js";
 import { openDial } from "./dial.js";
 import { setupFold, teardownFold } from "./fold.js";
 import { tlDecorate, chordColor, lineWeights } from "./timeline.js"; /* timeline (5.11.0; the way songs show since 5.12.0) */
@@ -188,7 +189,7 @@ function renderViewer(id) {
       return `<div class="setbar"><button class="sb" id="sprev" aria-label="Previous song" ${setCtx.idx === 0 ? "disabled" : ""}>${icon("back")}</button>
         <button class="setname" data-go="#/set/${encodeURIComponent(x.id)}">${esc(x.name)} · ${setCtx.idx + 1} of ${list.length}</button>
         <button class="sb" id="snext" aria-label="Next song" ${setCtx.idx === list.length - 1 ? "disabled" : ""}>${icon("chev")}</button></div>`; })()}
-    <div class="metarow"><button class="stat" id="stat" aria-label="Learning status"></button>${songTuning(song) !== "standard" ? `<button class="stat tunechip" id="tunechip" aria-label="Tuning: ${TUNINGS[songTuning(song)].name}. Open the tuner">${icon("fork")}${TUNINGS[songTuning(song)].name}</button>` : ""}</div>
+    <div class="metarow">${song.isNew && !String(song.body || "").trim() ? "" : `<button class="stat" id="stat" aria-label="Learning status"></button>`}${isChords ? `<button class="sh-chip" id="keychip" aria-label="Key">Key ${esc(transposeKey(song.key || guessKey(song.body || ""), song.transpose || 0) || "")}</button>` : ""}${isChords && bodyCapo(song.body) ? `<button class="sh-chip" id="capochip" aria-label="Capo">Capo ${bodyCapo(song.body)}</button>` : ""}${songTuning(song) !== "standard" ? `<button class="stat tunechip" id="tunechip" aria-label="Tuning: ${TUNINGS[songTuning(song)].name}. Open the tuner">${icon("fork")}${TUNINGS[songTuning(song)].name}</button>` : ""}</div>
     ${song.sketch?.lines?.length ? `<div class="skrow" id="skrow"><button class="stat sk-hear" id="sk-hear" hidden>${icon("play")}<span>Your recording</span></button>
       <div class="seg mini sk-style" role="group" aria-label="Chord style">${["simple", "rich"].map(st => `<button data-st="${st}" class="${(song.sketch.style || "simple") === st ? "on" : ""}" aria-pressed="${(song.sketch.style || "simple") === st}">${st === "simple" ? "Simple" : "Rich"}</button>`).join("")}</div></div>` : ""}
     <div id="strip"></div>
@@ -211,8 +212,8 @@ function renderViewer(id) {
       <div class="looprow" id="looprow"></div>
       <div class="player${rrAmp() ? " rr-amp" : ""}">
         ${rrAmp() ? `<button class="gg-sb gg-speed" id="pw-speed" aria-label="Speed">${icon("gauge")}<small class="sp-val">Speed</small></button>` : ""}
-        <button class="tl more tools${rrAmp() ? " gg-sb gg-knob" : ""}" id="more" aria-label="Tools" aria-haspopup="dialog">${rrAmp() ? `<i aria-hidden="true"></i><small>Tools</small>` : `${icon("sliders")}<span class="tl-w">Tools</span>`}${menuHasNew() ? '<i class="newdot"></i>' : ""}</button>
-        ${rrAmp() ? `<button class="gg-sb gg-knob" id="pw-loop" aria-label="Loop a section"><i aria-hidden="true"></i><small>Loop</small></button>` : ""}
+        <button class="tl more tools${rrAmp() ? " gg-sb gg-knob" : ""}" id="more" aria-label="Tools" aria-haspopup="dialog">${rrAmp() ? `<i aria-hidden="true">${icon("sliders")}</i><small>Tools</small>` : `${icon("sliders")}<span class="tl-w">Tools</span>`}${menuHasNew() ? '<i class="newdot"></i>' : ""}</button>
+        ${rrAmp() ? `<button class="gg-sb gg-knob" id="pw-loop" aria-label="Loop a section"><i aria-hidden="true">${icon("loop")}</i><small>Loop</small></button>` : ""}
         ${(() => { const x = setCtx && data.sets.find(z => z.id === setCtx.id); const list = x ? setSongs(x) : [];
           return x && list[setCtx.idx]?.id === song.id ? `<button class="tl dialbtn setdial" id="setdial" aria-label="${esc(x.name)}, song ${setCtx.idx + 1} of ${list.length}. Hold and sweep to pick a song">${icon("listplus")}<span>${setCtx.idx + 1} of ${list.length}</span></button>` : ""; })()}
         <div class="speed" hidden>
@@ -242,21 +243,24 @@ function renderViewer(id) {
   // Mastery: tap to cycle none, Learning, Solid, Nailed it (stored "got"), then none again.
   const paintStat = () => {
     const st = $("stat");
+    if (!st) return;
     const wk = playsThisWeek(song);
     st.className = "stat " + (song.status || "none");
-    st.innerHTML = (STATUS[song.status] || "Mark as learning") + (wk ? `<span class="pl">· ${wk}× this week</span>` : "");
+    st.innerHTML = (STATUS[song.status] || "Learning") + (wk ? `<span class="pl">· ${wk}× this week</span>` : "");
   };
   paintStat();
   $("tunechip")?.addEventListener("click", () => openTuner(songTuning(song)));
   $("meta").onclick = () => openAbout(song);
   bindCover(song);
-  $("stat").onclick = () => {
+  $("stat") && ($("stat").onclick = () => {
     song.status = { undefined: "learning", learning: "solid", solid: "got" }[song.status];
     if (!song.status) delete song.status;
     if (song.status === "got") journalGot(data, song);
     Tabs.save(data); paintStat(); paintLoop(song);
     toast(STATUS[song.status] || "Status cleared", $("stat"));
-  };
+  });
+  $("keychip")?.addEventListener("click", () => keyDial());
+  $("capochip")?.addEventListener("click", () => { song.capoOff = !song.capoOff; if (!song.capoOff) delete song.capoOff; Tabs.save(data); draw(); });
   curPaintStat = paintStat;
   const step2 = d => { const x = data.sets.find(z => z.id === setCtx.id), list = setSongs(x), n = list[setCtx.idx + d]; if (!n) return; setSetCtx({ id: x.id, idx: setCtx.idx + d }); go("#/song/" + encodeURIComponent(n.id)); };
   $("sprev")?.addEventListener("click", () => step2(-1));
@@ -277,9 +281,9 @@ function renderViewer(id) {
     $("meta").innerHTML = [
       song.artist && `<span>${esc(song.artist)}</span>`,
       stars > 0 && `<span class="sh-stars" aria-label="${stars} of 4 stars, ${STAR_NAMES[stars]}">${"★".repeat(stars)}${"☆".repeat(4 - stars)} ${STAR_NAMES[stars]}</span>`,
-      capoTxt && `<span>${capoTxt}</span>`,
       !isChords && `<span>Tab</span>`
     ].filter(Boolean).join('<span class="dot"></span>') + `<span class="sh-ab">about this song${icon("chev")}</span>`;
+    if ($("keychip") && isChords) $("keychip").textContent = `Key ${transposeKey(song.key || guessKey(song.body || ""), song.transpose || 0) || ""}`;
     $("csub").innerHTML = [song.artist && esc(song.artist), key && `Key <b>${esc(key)}</b>`, capoTxt, !isChords && "Tab"]
       .filter(Boolean).join(" · ");
     SUBS = easy ? easy.subs || {} : {};
@@ -296,13 +300,16 @@ function renderViewer(id) {
     if (lvl && fresh) blocks = germanBlocks(blocks, song.de, lvl, { english: data.settings.deEnglish === true, translit: langOf(data) === "ru" && data.settings.deTranslit !== false });
     paintDeChip(song, fresh, lvl);
     renderBlocks(sheet, blocks);
+    stampLines(sheet, song.body);
     if (isChords) fitText(sheet, song);
-    tlDecorate(isChords ? sheet : null); /* timeline */
+    tlDecorate(isChords ? sheet : null, song); /* timeline */
     renderStrip(sheet, isChords, song);
     layoutDiagrams(sheet, isChords);
+    bindSongNudge(song);
   };
   draw();
   redraw = () => { draw(); paintLoop(song); };
+  drawSoon = () => { draw(); paintLoop(song); };
   viewing = song;
   coverOn(song); /* 4.61.0: the song's cover is the room behind the whole song screen */
   fitTitle(song);
@@ -431,6 +438,26 @@ function chordLabel(text) {
 }
 /* 4.56.0: a chart's header note ("Capo 2", "Strum: D-DU-UDU") is read, not played: not the line you're on */
 const NOTE = /^(capo \d+|strum: [dux\- ]+)( · (capo \d+|strum: [dux\- ]+))?$/i;
+function stampLines(sheet, body) {
+  const rows = [...sheet.querySelectorAll(":scope > .pr, :scope > .crow, :scope > .ly")];
+  let k = 0;
+  for (const l of chordModel(body)) {
+    if (l.kind === "lyric" || l.kind === "chords") { if (rows[k]) rows[k].dataset.line = String(l.i); k++; }
+  }
+}
+function bindSongNudge(song) {
+  const sheet = $("sheet");
+  if (!sheet || song.format === "tab") return;
+  bindChordDrag(sheet, {
+    song: () => song,
+    commit: (next, before) => {
+      saveSongBody(song, next, data);
+      drawSoon(song);
+      toast("Chord moved", null, { label: "Undo", fn: () => { saveSongBody(song, before, data); drawSoon(song); } });
+    }
+  });
+}
+let drawSoon = () => {};
 function renderBlocks(sheet, blocks) {
   /* German practice: a German word carries its card's key and its noun gender. */
   const txt = p => p.de ? `<span class="de${p.de.g ? " g-" + p.de.g : ""}" data-de="${esc(p.de.k)}">${esc(p.text)}</span>` : esc(p.text);
@@ -1173,6 +1200,8 @@ function songMenu(song, anchor, redrawSong) {
   const tabsOf = () => [
     { id: "play", label: "Play", head: "HOW IT PLAYS", rows: [
       { id: "speed", icon: "gauge", label: byLength() ? "Song length" : "Speed", sub: byLength() ? "How long one play takes" : "How fast the page moves", step: true },
+      chords && { id: "key", icon: "note", label: "Key", sub: "Transpose the chords", go: true },
+      chords && { id: "nudge", icon: "edit", label: "Adjust chords", sub: nudgeOn() ? "On: drag a chord over the words" : "Off: tap still pauses", on: nudgeOn() },
       { id: "beat", icon: "metro", label: "Beat", sub: beatMode() === "off" ? "Off" : `${beatName()} · ${song.bpm || 90} BPM`, beat: true },
       { id: "size", icon: "type", label: "Text size", size: true }
     ] },
@@ -1211,7 +1240,7 @@ function songMenu(song, anchor, redrawSong) {
     const nd = NEW_IN_MENU[it.id] ? newDot(NEW_IN_MENU[it.id]) : "";
     const left = `<span class="mi">${icon(it.icon)}</span><span class="ml"><span class="t3l">${it.label}${nd}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>`;
     if (it.step) return `<div class="mrow t3" role="group" aria-label="${it.label}">${left}<button class="sb" role="menuitem" data-step="-1" aria-label="${byLength() ? "Shorter" : "Slower"}">${icon("minus")}</button><button class="t3v" role="menuitem" data-m="speed" id="dialbtn" aria-label="${it.label}: ${esc($("sv")?.textContent || "")}. Open the dial"><span>${esc($("sv")?.textContent || "")}</span></button><button class="sb" role="menuitem" data-step="1" aria-label="${byLength() ? "Longer" : "Faster"}">${icon("plus")}</button></div>`;
-    if (it.size) return `<div class="mrow t3 size" role="group" aria-label="Text size">${left}<button class="sb" role="menuitem" data-d="-1" aria-label="Smaller text">${icon("minus")}</button><span class="v t3v">${Math.round(song.size * 100)}%</span><button class="sb" role="menuitem" data-d="1" aria-label="Larger text">${icon("plus")}</button></div>`;
+    if (it.size) return `<div class="mrow t3 size" role="group" aria-label="Text size">${left}<button class="sb" role="menuitem" data-d="-1" aria-label="Smaller text">${icon("minus")}</button><span class="v t3v">${Math.round((song.size || 0.5) / 0.5 * 100)}%</span><button class="sb" role="menuitem" data-d="1" aria-label="Larger text">${icon("plus")}</button></div>`;
     if (it.beat) { const mo = beatMode(); return `<div class="mrow t3 beatrow" role="group" aria-label="Beat">${left}<div class="seg mini t3-beat">${BEATS.map(([k, n]) => `<button role="menuitemradio" data-beat="${k}" aria-checked="${k === mo}" class="${k === mo ? "on" : ""}">${n}</button>`).join("")}</div></div>`; }
     if (it.prac) return `<button class="mrow t3" role="menuitemcheckbox" data-prac data-m="prac" aria-checked="${it.on}" aria-label="Practice mode">${left}${sw(it.on)}</button>`;
     if (it.on !== undefined) return `<button class="mrow t3" role="menuitemcheckbox" data-m="${it.id}" aria-checked="${it.on}"${it.off ? " disabled" : ""}>${left}${sw(it.on)}</button>`;
@@ -1268,6 +1297,7 @@ function songMenu(song, anchor, redrawSong) {
     }
     const inPlace = { metro: () => toggleMetronome(song, toolsAnchor()),
       capo: () => { song.capoOff = !song.capoOff; if (!song.capoOff) delete song.capoOff; Tabs.save(data); redrawSong(); toast(song.capoOff ? "Capo off: the chords are in the key the song sounds in" : `Capo ${bodyCapo(song.body)} is back`, toolsAnchor()); },
+      nudge: () => { setNudgeOn(!nudgeOn()); toast(nudgeOn() ? "Drag a chord left or right over the words" : "Adjust chords off"); },
       easy: () => { if (aiKey()) return false; ez.on = !ez.on; Tabs.save(data); redrawSong(); } };
     const ip = ev.target.closest("[data-m]");
     if (ip && inPlace[ip.dataset.m] && inPlace[ip.dataset.m]() !== false) {
@@ -1284,6 +1314,8 @@ function songMenu(song, anchor, redrawSong) {
     ({ set: () => addToSet(song), edit: () => songEditor(song),
        speed: () => songSpeed?.(),
        capo: () => { song.capoOff = !song.capoOff; if (!song.capoOff) delete song.capoOff; Tabs.save(data); redrawSong(); toast(song.capoOff ? "Capo off: the chords are in the key the song sounds in" : `Capo ${bodyCapo(song.body)} is back`); },
+       key: () => curKeyDial?.(),
+       nudge: () => { setNudgeOn(!nudgeOn()); },
        easy: () => aiKey() ? easierSheet(song) : (ez.on = !ez.on, Tabs.save(data), redrawSong()),
        tone: () => toneSheet(song), share: () => shareSong(song), duet: () => duetSheet(song), gig: () => playGig(song.id), loop: () => { setPracticing(song, true); startLoopPick(song); }, tuner: () => openTuner(songTuning(song)),
        listen: () => listenSheet(song, true),
@@ -1498,7 +1530,8 @@ document.addEventListener("click", e => {
   }
   /* While playing, a tap anywhere on the page pauses, so there's no button to aim for. */
   /* (A target no longer in the page was a button that redrew itself, like play.) */
-  if (scroll.on && e.target instanceof Element && e.target.isConnected && !e.target.closest("button, a, input, select, label, .dock, .menu, .panel, .scrim, .nextup, .chead, .loopbanner, .rc, .ringx, .dial")) {
+  if (nudgeBusy() || (nudgeOn() && e.target instanceof Element && e.target.closest(".sheet .c[data-ch], .sheet .tls"))) return;
+  if (scroll.on && e.target instanceof Element && e.target.isConnected && !e.target.closest("button, a, input, select, label, .dock, .menu, .panel, .scrim, .nextup, .chead, .loopbanner, .rc, .ringx, .dial, .nudge-lift")) {
     document.querySelector(".tappause")?.remove();
     markUsed("pause");
     stopScroll();
