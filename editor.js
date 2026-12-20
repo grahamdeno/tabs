@@ -255,6 +255,7 @@ function grooveChips(song, isTab) {
 }
 function paintSheet(song, sheet) {
   /* The sheet: words for chords, a pencil per line, renamable sections, + to add. */
+  if ($("ed-toolrow")) $("ed-toolrow").innerHTML = ""; /* Clean up and Scan belong to the text pad */
   const model = chordModel(song.body);
   const pencil = icon("edit");
   const parts = [`<p class="ed-hint">Tap a chord to change it, + to add one, a word to put a chord over it. ${pencil} retypes a line.</p>`];
@@ -683,7 +684,18 @@ function layoutChips(sheet) {
       for (let j = r.length - 1; j >= 0; j--) { r[j].x = Math.max(0, Math.min(r[j].x, end - r[j].w)); end = r[j].x - 4; }
       for (const p of r) { p.c.style.left = p.x + "px"; p.c.style.top = y + "px"; }
     }
-    if (pl) pl.style.top = Math.max(0, (line.querySelector(".ce-flow > *")?.getBoundingClientRect().top ?? box.top) - box.top - 50) + "px";
+    if (pl) {
+      const rowTop = Math.max(0, (line.querySelector(".ce-flow > *")?.getBoundingClientRect().top ?? box.top) - box.top - 50);
+      pl.style.top = rowTop + "px";
+      /* Sit the + after the last chip on the first chord row, not stranded at the far right. */
+      let after = 0;
+      for (const c of all) {
+        if (Math.abs((parseFloat(c.style.top) || 0) - rowTop) < 2) after = Math.max(after, (parseFloat(c.style.left) || 0) + c.offsetWidth);
+      }
+      const maxLeft = Math.max(0, line.clientWidth - pl.offsetWidth - 28);
+      pl.style.left = Math.min(maxLeft, after ? after + 8 : 0) + "px";
+      pl.style.right = "auto";
+    }
   }
 }
 function pickChord(song, ctx) {

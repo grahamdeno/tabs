@@ -128,3 +128,71 @@ test("the teal sweep advances chord by chord, even when a 10-in-a-row callout sh
   });
   assert.equal(vanished, false, "the current line's chord bar stayed on the page");
 });
+
+test("active chord bars stay above their lyrics on every line, including the first line of a section", { skip: skip() }, async t => {
+  const settings = { ...LIB.settings, v: 6, theme: "headliner", countIn: false, plainPlay: false };
+  delete settings.plainChords;
+  const page = await phone(t, { ...LIB, songs: [SONG], settings }, { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, colorScheme: "dark" });
+  await page.evaluate(() => { location.hash = "#/song/z"; });
+  await page.waitForSelector("#play");
+  await settled(page);
+  await page.click("#play");
+  await page.waitForFunction(() => document.body.classList.contains("playing") && document.querySelector("#sheet > .st-now .tlb"));
+  const seen = new Set();
+  const bad = [];
+  const t0 = Date.now();
+  while (Date.now() - t0 < 22000) {
+    const snap = await page.evaluate(() => {
+      const line = document.querySelector("#sheet > .st-now");
+      const bar = line?.querySelector(":scope > .tlb");
+      const lyrics = [...(line?.querySelectorAll(".l") || [])];
+      if (!line || !bar || !lyrics.length) return null;
+      const br = bar.getBoundingClientRect();
+      const hits = lyrics.filter(l => {
+        const lr = l.getBoundingClientRect();
+        return !(br.bottom <= lr.top + 0.5 || lr.bottom <= br.top || br.right <= lr.left || lr.right <= br.left);
+      }).map(l => l.textContent);
+      return { key: line.innerText.replace(/\s+/g, " ").slice(0, 48), afterSec: line.previousElementSibling?.classList.contains("sec"), gap: Math.min(...lyrics.map(l => l.getBoundingClientRect().top - br.bottom)), hits, h: br.height };
+    });
+    if (snap && !seen.has(snap.key)) {
+      seen.add(snap.key);
+      if (snap.hits.length || snap.gap < 4 || snap.h < 8) bad.push(snap);
+    }
+    if (seen.size >= 6) break;
+    await page.waitForTimeout(50);
+  }
+  assert.ok(seen.size >= 4, `only saw ${seen.size} active lines`);
+  assert.deepEqual(bad, [], "an active chord bar overlapped or sat on its lyrics");
+});
+
+test("the 10-in-a-row callout does not hide the active chord bar", { skip: skip() }, async t => {
+  const settings = { ...LIB.settings, v: 6, theme: "headliner", countIn: false, plainPlay: false };
+  delete settings.plainChords;
+  const page = await phone(t, { ...LIB, songs: [SONG], settings }, { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, colorScheme: "dark" });
+  await page.evaluate(() => { location.hash = "#/song/z"; });
+  await page.waitForSelector("#play");
+  await settled(page);
+  await page.addStyleTag({ content: ":root { --safe-t: 59px; --safe-b: 34px; }" });
+  await page.click("#play");
+  await page.waitForFunction(() => document.body.classList.contains("playing") && !document.querySelector("#st-open, .countin"), null, { timeout: 12000 });
+  await page.waitForSelector(".co", { timeout: 40000 });
+  const got = await page.evaluate(() => {
+    const bar = document.querySelector("#sheet > .st-now .tlb");
+    const co = document.querySelector(".co");
+    const br = bar?.getBoundingClientRect();
+    const cr = co?.getBoundingClientRect();
+    const s = bar ? getComputedStyle(bar) : null;
+    const covers = !!(br && cr && !(br.bottom <= cr.top || cr.bottom <= br.top || br.right <= cr.left || cr.right <= br.left));
+    return {
+      opacity: s ? parseFloat(s.opacity) : 0,
+      vis: s?.visibility,
+      w: br?.width || 0,
+      h: br?.height || 0,
+      covers
+    };
+  });
+  assert.ok(got.opacity > 0, `active bar opacity ${got.opacity}`);
+  assert.equal(got.vis, "visible");
+  assert.ok(got.w > 0 && got.h > 0, `active bar rect ${got.w}x${got.h}`);
+  assert.equal(got.covers, false, "the streak callout covered the active chord bar");
+});

@@ -16,7 +16,7 @@ const COVERS = {
   "app.js": ["app", "regress", "duet", "changes", "today", "swipe", "countin", "playback"],
   "core.js": ["app", "changes", "today", "profile"],
   /* split from app.js (4.15.2) */
-  "library.js": ["app", "regress", "a11y"], "audio.js": ["app"], "aihelp.js": ["playnext", "getsong", "app"],
+  "library.js": ["app", "regress", "a11y", "phonefix"], "audio.js": ["app"], "aihelp.js": ["playnext", "getsong", "app"],
   /* core/ (4.15.1): each topic's screens */
   "core/chords.js": ["app", "regress"], "core/recording.js": ["app"], "core/sketch.js": ["strum", "app"],
   "core/playing.js": ["profile", "today"], "core/groove.js": ["app"], "core/turf.js": ["app"],
@@ -34,10 +34,10 @@ const COVERS = {
   "coach.js": ["tips"],
   "german.js": ["german"],
   "sets.js": ["app", "regress"],
-  "editor.js": ["app", "regress", "strum"],
+  "editor.js": ["app", "regress", "strum", "phonefix"],
   "sketch.js": ["strum"], "strum.js": ["strum"],
   "store.js": ["app"],
-  "styles.css": ["regress", "a11y", "readable", "playback", "timeline", "tuneridle"],
+  "styles.css": ["regress", "a11y", "readable", "playback", "timeline", "tuneridle", "phonefix"],
   "index.html": ["app", "a11y"],
   "sw.js": ["app"],
   "profile.js": ["profile"], "gstand.js": ["gstand", "profile"],

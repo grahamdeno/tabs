@@ -609,8 +609,8 @@ body.cedit .sheet { padding-bottom: 120px; }
 .ce-ly .ce-w.sel { background: none; box-shadow: none; }
 .ce-ly .ce-w.sel .ce-t { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-line); border-radius: 4px; }
 .ce-where { margin: 4px 0 2px; }
-.ce-ch { min-width: 44px; min-height: 44px; padding: 0 10px; border: 2px solid var(--rim); border-radius: 12px; background: var(--card); color: var(--accent-ink); font: 800 .82em var(--display, inherit); }
-.ce-ch.ce-pl { min-width: 44px; color: var(--muted); border-style: dashed; font-weight: 600; font-size: 1em; }
+.ce-ch { min-width: 44px; min-height: 44px; padding: 0 10px; border: 2px solid var(--rim); border-radius: 12px; background: var(--card); color: var(--accent-ink); font: 800 16px var(--display, inherit); }
+.ce-ch.ce-pl { min-width: 44px; color: var(--muted); border-style: dashed; font-weight: 600; font-size: 18px; }
 .ce-ch.sel { background: var(--accent-soft); border-color: var(--accent); }
 .ce-cl { column-gap: 4px; }
 .ce-addrow { display: flex; gap: 8px; margin: 0 0 14px; }
@@ -3686,6 +3686,8 @@ html:has(> body.searching), body.searching { overscroll-behavior: none; }
 /* ---- Achievement callouts (4.44.0, #77): callout.js. Takes no taps; only transform and opacity move. ---- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .co { position: fixed; z-index: 60; left: 0; right: 0; top: calc(var(--safe-t, 0px) + 13vh); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; animation: co-in .42s cubic-bezier(.2,1.5,.35,1) both; }
+/* During a song the current chord bar sits on the reading line. Keep the streak plate above that bar, even with an iPhone safe area. */
+body.staged .co, body.gigging .co { top: calc(var(--safe-t, 0px) + 56px); }
 .co.out { animation: co-out .26s ease-in both; }
 .co-badge { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 10px 26px 14px; border-radius: 26px; background: var(--card); box-shadow: 0 6px 0 color-mix(in srgb, var(--card) 55%, #000), 0 18px 40px rgba(0,0,0,.35); border: 3px solid var(--accent); }
 .co-badge small { font: 800 15px var(--sans); letter-spacing: .12em; color: var(--accent-ink); text-transform: uppercase; }
@@ -5557,7 +5559,7 @@ body.tabbed:not(.is-home) .app:has(> .dock) { padding-bottom: calc(var(--tabs) +
 :root:is([data-look="neon"], [data-look="festival"]) .rr-sc .gc-list b { font-weight: 650; }
 
 /* The chord editor (Edit) reads the words at the size where the widest line fits on one row (--lyric-fit, as before), not the 34 pt playing size, so its chips stay on one row */
-:root:is([data-look="neon"], [data-look="festival"]) body.cedit .sheet.rr-slots { font-size: calc(var(--lyric-fit, 17px) * var(--wide, 1)); }
+:root:is([data-look="neon"], [data-look="festival"]) body.cedit .sheet.rr-slots { font-size: max(18px, calc(var(--lyric-fit, 17px) * var(--wide, 1))); }
 
 /* The Road (agreed r10-01, r10-02; Graham, 2026-11-19): the tolex and the warm glow scroll with the guitars. The leather is drawn on
    the scrolling path itself (background-attachment: local), and each guitar carries its own glow behind it, so the glow stays
@@ -6152,7 +6154,7 @@ body.tl-lines .sheet :is(.pr, .crow) .c[data-ch] { position: absolute; width: 1p
 body.tl-lines .sheet .crow { min-height: 0; }
 /* 5.11.1: one height for every bar (taller, 30 px), so nothing moves when the line you're on changes. While a song plays
    only the line you're on and the next show their bar, in colour; paused, every line shows a quiet grey bar to read by. */
-.sheet .tlb { display: flex; gap: 2px; width: 100%; height: 38px; margin: 16px 0 6px; border-radius: 6px; overflow: hidden; } /* 5.12.1: more room between a line's words and the next line's bar */
+.sheet .tlb { display: flex; gap: 2px; width: 100%; height: 38px; margin: 16px 0 10px; border-radius: 6px; overflow: hidden; } /* 5.12.1: more room between a line's words and the next line's bar */
 .sheet > .sec + :is(.pr, .crow) > .tlb { margin-top: 4px; }
 .sheet .crow:has(.tlb) { display: block; }
 .sheet .tls { position: relative; flex: 1 1 0; min-width: 26px; display: flex; align-items: center; padding: 0 8px; background: var(--tl-bg); color: var(--tl-fg); font: 700 17px / 1 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: clip; } /* 5.12.2: taller bars, 38 px */
@@ -6338,7 +6340,7 @@ body:has(.pastecard) :is(#tabs, .cmd.float) { visibility: hidden; } /* the knob 
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer { background: transparent; }
 /* Road Ready: glass bars whenever the timeline is on. Letters over the words stay for VoiceOver. */
 :root:is([data-look="neon"], [data-look="festival"]) body.tl-lines .sheet .tlb {
-  gap: 6px; overflow: visible; background: transparent; border-radius: 0;
+  gap: 6px; overflow: hidden; background: transparent; border-radius: 0;
 }
 :root:is([data-look="neon"], [data-look="festival"]) body.tl-lines .sheet .tls {
   border-radius: 8px; border: 1px solid #38342F; background: rgba(26, 25, 24, .78);
@@ -6472,3 +6474,41 @@ body.nudge-on .sheet .tls.nudge-lift { z-index: 6; }
   background: linear-gradient(var(--rr-plate-top), var(--rr-plate-bottom)); color: var(--rr-plate-text); border: 1px solid var(--rr-plate-edge);
 }
 :root:is([data-look="neon"], [data-look="festival"]) .rd-level #lq-play { background: transparent; color: var(--rr-text); border: 1px solid var(--rr-hairline); box-shadow: none; }
+
+/* Song sheet: iPhone must not start text selection or the Copy callout on chord bars. */
+.sheet .tlb, .sheet .tls, .sheet .tls b, .sheet .c[data-ch], .scard, .shapecard, .ce-ch,
+body.nudge-on .sheet, body.nudging .sheet, body.cedit .sheet {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+
+/* Search: the filter chips and song count must stay hidden, and the tab bar must not ride up over the keyboard. */
+body.searching #app > #chips,
+body.searching .lib-count,
+:root:is([data-look="neon"], [data-look="festival"]) body.searching #app > #chips.rr-chips,
+:root:is([data-look="neon"], [data-look="festival"]) body.searching #app > #chips.rr-chips.sb-seg { display: none; }
+body.tabbed.searching #tabs { display: none; }
+body.searching .dock { background: var(--bg); }
+
+/* Editor: Edit and Preview share a quiet pill; Done is the only teal action.
+   Lyrics stay readable, chord chips keep a 44 px tap with a clear name, and the dock covers the lines behind it. */
+body.cedit .sheet { padding-bottom: calc(188px + var(--safe-b)); font-size: max(18px, 1em); }
+body.cedit .cebar.plate {
+  padding: 12px 0 0;
+  background: linear-gradient(to top, var(--bg) 72%, color-mix(in srgb, var(--bg) 88%, transparent) 88%, transparent);
+}
+body.cedit .ce-plate { background: var(--card); }
+.cebar .ce-plate .seg.slide::before,
+:root[data-look] .cebar .ce-plate .seg.slide::before {
+  background: var(--card-2); box-shadow: none;
+}
+.cebar .ce-plate .seg button.on,
+:root[data-look] .cebar .ce-plate .seg.slide button.on { color: var(--fg); }
+:root:is([data-look="neon"], [data-look="festival"]) .cebar .ce-plate .seg.slide::before { background: var(--rr-mesh, var(--card-2)); }
+:root:is([data-look="neon"], [data-look="festival"]) .cebar .ce-plate .seg.slide button.on { color: var(--rr-text, var(--fg)); }
+:root:is([data-look="neon"], [data-look="festival"]) body.cedit .cebar.plate {
+  background: linear-gradient(to top, var(--rr-base, var(--bg)) 72%, color-mix(in srgb, var(--rr-base, var(--bg)) 88%, transparent) 88%, transparent);
+}
+body.cedit .ce-add,
+:root[data-look] body.cedit .ce-add,
+:root:is([data-look="neon"], [data-look="festival"]) body.cedit .ce-add { height: 44px; min-height: 44px; padding: 0 12px; font-size: 14px; box-shadow: none; }
+body.cedit .ce-w .ce-t { font-size: inherit; }
