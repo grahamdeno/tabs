@@ -1,6 +1,6 @@
 // Tabs editor: editing a song in place (Sheet and Text views), adding a new
 // song, tap tempo and the chord picker.
-import { DRUM_BEATS, SPOTS_V, addChordLine, addChordNear, chordSlots, setChordLine, setChordNth, GROOVE, grooveText, TUNINGS, Tabs, chordFit, chordLine, chordModel, chordsUsed, detectTuning, guessKey, insertLines, lineOptions, looksLikeTab, notesUnder, renameSection, setLineText, setSungLine, sketchKey, sungLines, tapTempo, unpackNotes } from "./core.js";
+import { DRUM_BEATS, SPOTS_V, addChordLine, addChordNear, moveChordTo, chordSlots, setChordLine, setChordNth, GROOVE, grooveText, TUNINGS, Tabs, chordFit, chordLine, chordModel, chordsUsed, detectTuning, guessKey, insertLines, lineOptions, looksLikeTab, notesUnder, renameSection, setLineText, setSungLine, sketchKey, sungLines, tapTempo, unpackNotes } from "./core.js";
 import { bindChordDrag } from "./nudge.js";
 import { $, SECTION_NAMES, app, ask, esc, icon, layer, onLeave, toast } from "./ui.js";
 import { coach, coachTip, demoTap, markUsed, takeDemo, tick } from "./coach.js";
@@ -33,10 +33,10 @@ const EDIT_FIELDS = ["title", "artist", "key", "tuning", "bpm", "body", "groove"
 const snapshot = song => Object.fromEntries(EDIT_FIELDS.map(k => [k, song[k]]));
 function restoreSnap(song, snap) { for (const k of EDIT_FIELDS) { if (snap[k] === undefined) delete song[k]; else song[k] = snap[k]; } }
 // Apply one change with Undo. `label` is the toast; empty for quiet changes.
-function editChange(song, label, fn) {
+function editChange(song, label, fn, { keepLoop = false } = {}) {
   const before = snapshot(song);
   fn();
-  if (song.body !== before.body) { delete song.loop; if (song.spots || song.ai === "chart") song.spots = "mine"; } /* 4.41.0: your own edit is never lined up again by the AI */
+  if (song.body !== before.body) { if (!keepLoop) delete song.loop; /* 5.22.3: moving a chord keeps the loop */ if (song.spots || song.ai === "chart") song.spots = "mine"; } /* 4.41.0: your own edit is never lined up again by the AI */
   Tabs.save(data);
   paintEdit(song);
   if (label) toast(label, null, { label: "Undo", fn: () => { restoreSnap(song, before); Tabs.save(data); paintEdit(song); } });
@@ -312,7 +312,7 @@ function paintSheet(song, sheet) {
   bindChordDrag(sheet, {
     always: true,
     song: () => song,
-    commit: (next, before) => editChange(song, "Chord moved", () => { song.body = next; })
+    commit: next => editChange(song, "Chord moved", () => { song.body = next; }, { keepLoop: true })
   });
   document.fonts?.ready?.then(() => layoutChips(sheet));
   if (!sheet.ro && window.ResizeObserver) { let w = 0; sheet.ro = new window.ResizeObserver(() => { if (sheet.clientWidth !== w) { w = sheet.clientWidth; layoutChips(sheet); } }); sheet.ro.observe(sheet); }
@@ -357,7 +357,7 @@ function paintSheet(song, sheet) {
         : n < 0 ? `Chord over ${w(word)}` : `Chord after ${w(prev || "the last chord")} on ${w(word)}`;
       const pos = cur || isWord ? +b.dataset.pos : null;
       pickChord(song, {
-        i, pos: Number.isFinite(pos) ? pos : null, current: cur, head,
+        i, pos: Number.isFinite(pos) ? pos : null, current: cur, head, move: cur ? n : null, /* 5.22.3: Move left and Move right */
         label: c => (c ? `${c} ${cur ? "set" : "added"}` : `Removed ${cur}`),
         set: (body, c) => {
           if (cur) return setChordNth(body, i, n, c);
@@ -705,6 +705,16 @@ function pickChord(song, ctx) {
   const name = () => st.root ? st.root + st.acc + st.qual : "";
   const used = chordsUsed(song.body);
   const sk = pos == null ? null : sketchHelp(song, i, pos);
+  /* 5.22.3: a chord over the words can move to the start of the word before or after it, without dragging (VoiceOver) */
+  const steps = (() => {
+    if (ctx.move == null || ctx.move < 0) return null;
+    const ln = chordModel(song.body).find(l => l.kind === "lyric" && l.i === i);
+    const at = ln && [...ln.chords].sort((a, b) => a.pos - b.pos)[ctx.move]?.pos;
+    if (at == null) return null;
+    const starts = [...ln.text.matchAll(/\S+/g)].map(m => m.index);
+    const left = starts.filter(x => x < at).pop(), right = starts.find(x => x > at);
+    return { left: left ?? null, right: right ?? null };
+  })();
   /* 4.65.4: a + with a choice of where (before the words or after the line) */
   let wi = 0;
   if (ctx.where) ctx.set = (body, c) => ctx.where[wi].set(body, c);
@@ -721,6 +731,7 @@ function pickChord(song, ctx) {
       <div class="ce-chips">${ROOTS.map(r => `<button class="ce-chip ${r === st.root ? "on" : ""}" data-r="${r}">${r}</button>`).join("")}
         <button class="ce-chip ${st.acc === "#" ? "on" : ""}" data-a="#" aria-label="Sharp">♯</button><button class="ce-chip ${st.acc === "b" ? "on" : ""}" data-a="b" aria-label="Flat">♭</button></div>
       <div class="ce-chips q">${QUALS.map(q => `<button class="ce-chip ${q === st.qual ? "on" : ""}" data-q="${q}">${q || "major"}</button>`).join("")}<button class="ce-chip" id="ce-other">Other…</button></div>
+      ${steps ? `<div class="label ce-lab">Move it</div><div class="ce-chips ce-move"><button class="ce-chip" id="ce-left" ${steps.left == null ? "disabled" : ""}>${icon("back")}Move left</button><button class="ce-chip" id="ce-right" ${steps.right == null ? "disabled" : ""}>Move right${icon("chev")}</button></div>` : ""}
       <div class="actions" style="margin-top:14px">
         ${current ? `<button class="btn" id="ce-rm">Remove</button>` : `<button class="btn" id="ce-cancel">Cancel</button>`}
         <button class="btn primary" id="ce-place" ${name() ? "" : "disabled"}>${name() ? `Place ${esc(name())}` : "Pick a chord"}</button>
@@ -740,6 +751,9 @@ function pickChord(song, ctx) {
       close();
       if (o.changes && o.label !== sk.now) editChange(song, `Line now ${o.label}`, () => { song.body = setSungLine(song.body, sk.k, chordLine(sk.words, sk.notes, o.changes)); });
     });
+    const go = at => { close(); editChange(song, "Chord moved", () => { song.body = moveChordTo(song.body, i, ctx.move, at); }, { keepLoop: true }); };
+    $("ce-left")?.addEventListener("click", () => steps.left != null && go(steps.left));
+    $("ce-right")?.addEventListener("click", () => steps.right != null && go(steps.right));
     $("ce-place").onclick = () => name() && apply(name());
     $("ce-rm")?.addEventListener("click", () => apply(null));
     $("ce-cancel")?.addEventListener("click", close);

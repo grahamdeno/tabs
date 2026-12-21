@@ -142,9 +142,12 @@ export function bindChordDrag(root, opt) {
   root.addEventListener("pointercancel", end);
 }
 
+/* 5.22.3: a moved chord keeps the song's loop (it counts lines, and a move never adds or removes one);
+   Undo writes the old sheet back the same way, so the loop is still there after Undo too. */
 export function saveSongBody(song, body, data) {
+  const lines = t => String(t || "").split("\n").length;
+  if (lines(body) !== lines(song.body)) delete song.loop;
   song.body = body;
-  delete song.loop;
   if (song.spots || song.ai === "chart") song.spots = "mine";
   Tabs.save(data);
 }

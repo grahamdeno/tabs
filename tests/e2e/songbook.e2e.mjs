@@ -12,7 +12,7 @@ test("Road Ready 07: the song page steps through none, Learning, Solid, Nailed i
   const page = await phone(t, libWith("dark"));
   await page.evaluate(() => { location.hash = "#/song/a"; });
   await page.waitForSelector("#stat"); await settled(page);
-  assert.match(await page.innerText("#stat"), /Learning|Mark as learning/);
+  assert.match(await page.innerText("#stat"), /^Mark as learning/);
   for (const [label, stored] of [["Learning", "learning"], ["Solid", "solid"], ["Nailed it", "got"]]) {
     await page.click("#stat");
     await page.waitForFunction(s => JSON.parse(localStorage.getItem("tabs-v1")).songs.find(x => x.id === "a").status === s, stored);
@@ -25,7 +25,7 @@ test("Road Ready 07: the song page steps through none, Learning, Solid, Nailed i
   await page.click("#stat");
   await page.waitForFunction(() => !("status" in JSON.parse(localStorage.getItem("tabs-v1")).songs.find(x => x.id === "a")));
   assert.equal(await saved(page), null, "a fourth tap clears it");
-  assert.match(await page.innerText("#stat"), /Learning|Mark as learning/);
+  assert.match(await page.innerText("#stat"), /^Mark as learning/);
 });
 
 /* made-up songs: one at each level, one with no level, one that needs one chord, one that is a favourite */

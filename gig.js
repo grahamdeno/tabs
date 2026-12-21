@@ -89,14 +89,19 @@ function paintScore() {
   $("gg-combo").innerHTML = g.score.run >= 2 ? `${icon("check")}${g.score.run} in a row` : "";
 }
 
-function paintNext(g, counting) {
+/* 5.22.3: the next different chord (the stage's w.next, so Em, Em, C reads Next C while Em plays), just above the
+   right end of the bar you're playing, where your eyes already are. Road Ready looks only. */
+function paintNext(g, counting, w) {
   let el = document.getElementById("gg-next");
-  if (counting || !scroll.on || g.paused) { el?.remove(); return; }
-  const seq = diag.seq || [], i = Math.max(0, g.idx);
-  const next = seq[i + 1]?.name || seq[i]?.name;
-  if (!next) { el?.remove(); return; }
-  if (!el) { el = document.createElement("div"); el.id = "gg-next"; el.className = "gg-next"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-  el.textContent = `Next: ${next}`;
+  const seq = diag.seq || [], name = w && w.next >= 0 ? seq[w.next]?.name : null;
+  const bar = document.querySelector("#sheet .tls.on")?.closest(".tlb");
+  const rr = ["neon", "festival"].includes(document.documentElement.dataset.look);
+  if (counting || !scroll.on || g.paused || !name || !bar || !rr) { el?.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "gg-next"; el.className = "gg-next"; el.setAttribute("aria-hidden", "true"); document.body.appendChild(el); }
+  if (el.dataset.ch !== name) { el.dataset.ch = name; el.innerHTML = `<small>NEXT</small>${esc(name)}`; }
+  const r = bar.getBoundingClientRect();
+  el.style.top = Math.round(r.top - 22) + "px";
+  el.style.right = Math.round(innerWidth - r.right) + "px";
 }
 function frame() {
   const g = gig;
@@ -109,7 +114,7 @@ function frame() {
   const counting = !!document.querySelector(".countin, #st-open:not(.go)");
   $("gg-sec").textContent = counting ? "COUNT IN" : (w.sec || "Verse").toUpperCase();
   gigFrame(g, w.sec, scroll.on && !counting);
-  paintNext(g, counting);
+  paintNext(g, counting, w);
   /* Road Ready 05: how far along the song is, as a hairline along the bottom edge */
   const prog = $("gg-prog"), pct = (w.progress * 100).toFixed(1) + "%";
   if (prog && prog.style.width !== pct) prog.style.width = pct;
