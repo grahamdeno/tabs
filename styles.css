@@ -6368,7 +6368,7 @@ body:has(.pastecard) :is(#tabs, .cmd.float) { visibility: hidden; } /* the knob 
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer .sh-btn { width: 44px; height: 44px; }
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer > .metarow .stat { min-height: 44px; height: 44px; padding: 0 14px; }
 /* 5.22.3: a song you have not marked: a dashed pill that says Mark as learning */
-:root:is([data-look="neon"], [data-look="festival"]) .app.viewer > .metarow .stat.none { border-style: dashed; color: var(--rr-text-2); }
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer > .metarow .stat.none { border-style: dashed; }
 :root:is([data-look="neon"], [data-look="festival"]) .cmd-add { width: 44px; height: 44px; }
 :root:is([data-look="neon"], [data-look="festival"]) .sh-chip { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rr-hairline); background: var(--rr-card); color: var(--rr-text); font: 600 var(--type-footnote, 13px) var(--sans); }
 :root:is([data-look="neon"], [data-look="festival"]) .song-hint { margin: 8px 0 0; font: 500 var(--type-footnote, 13px) / 1.35 var(--sans); color: var(--rr-text-2); }
@@ -6406,6 +6406,9 @@ html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .p
   font: 700 var(--type-footnote, 13px) var(--sans); color: var(--rr-chord);
 }
 :root:is([data-look="neon"], [data-look="festival"]) .gg-next small { margin-right: 6px; font: 600 11px var(--sans); letter-spacing: .04em; color: var(--rr-text-2); }
+/* over an album cover the page is dark in both looks, so the cue is white */
+body.covered .gg-next, :root:is([data-look="neon"], [data-look="festival"]) body.covered .gg-next { color: #fff; }
+body.covered .gg-next small, :root:is([data-look="neon"], [data-look="festival"]) body.covered .gg-next small { color: rgba(255, 255, 255, .85); }
 
 /* Gigs heading clear of Louie; Merch badge under the title; 44 pt tabs */
 :root:is([data-look="neon"], [data-look="festival"]) .tq-ht { padding-right: 96px; }
