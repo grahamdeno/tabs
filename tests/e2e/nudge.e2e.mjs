@@ -110,9 +110,9 @@ test("tuner opens with a centered Listening readout, not a stray dash bar", { sk
   const page = await phone(t, { ...LIB, settings: { ...LIB.settings, theme: "neon", micExplained: true } });
   await page.evaluate(() => { location.hash = "#/you"; }); await settled(page);
   await page.evaluate(async () => { const m = await import("/app.js"); m.openTuner("standard"); });
-  await page.waitForSelector("#tn-n");
+  await page.waitForFunction(() => document.getElementById("tn-n")?.textContent); /* 5.22.3: empty until the microphone answers */
   const note = await page.evaluate(() => document.getElementById("tn-n").textContent);
-  assert.match(note, /Listening|[EADGBe]/);
+  assert.match(note, /Listening|Microphone off|No microphone|[EADGBe]/);
   assert.doesNotMatch(note, /^–$/);
   assert.ok(await page.locator(".tn-cues").count(), "flat and sharp cues sit under the meter");
 });

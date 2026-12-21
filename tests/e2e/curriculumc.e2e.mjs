@@ -116,7 +116,7 @@ test("C3: tested-out tours and stops say Tested out in words, and a lesson playe
 
 /* ---- the check round itself: the pretend guitar plays the chord Louie asks for ---- */
 const HZ = { Em: [82.41, 123.47, 164.81, 196, 246.94, 329.63], A: [110, 164.81, 220, 277.18, 329.63], D: [146.83, 220, 293.66, 369.99], E: [82.41, 123.47, 164.81, 207.65, 246.94, 329.63] };
-const follow = page => page.evaluate(hz => { clearInterval(window.__follow); window.__follow = setInterval(() => { const n = (document.querySelector(".rnd-now")?.textContent || "").trim(); window.__chord = hz[n] || []; }, 15); }, HZ);
+const follow = page => page.evaluate(hz => { clearInterval(window.__follow); window.__follow = setInterval(() => { const n = (document.querySelector(".rnd-nm.now")?.textContent || document.querySelector(".rnd-now")?.textContent || "").trim(); /* 5.22.3: like a real player, change chord as the strum comes up, not after the bar has turned (CI's slower machine heard 23 of 32) */ window.__chord = hz[n] || []; }, 15); }, HZ);
 const quiet = page => page.evaluate(() => { clearInterval(window.__follow); window.__chord = []; });
 const cardText = page => page.waitForFunction(() => { const c = document.querySelector("#round .rnd-card"); return c && !c.hidden && c.innerText.trim(); }, null, { timeout: 60000 }).then(() => page.innerText("#round .rnd-card"));
 /* the pretend guitar is a real-time loop: on a busy machine a pass can miss, so play again (a failed check never costs anything) */

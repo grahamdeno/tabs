@@ -178,8 +178,8 @@ and on the song screen, where you play.
 
 | # | Hidden feature | How you do it | Coverage | Why here |
 |---|---|---|---|---|
-| 1 | Tap a chord to see how it's played | Tap any chord or a chord chip | Tip, Show me | First song, first minute. The shape shows in a card above Play (4.50.0) |
-| 2 | Press Play | The Play button | Tip | Right after the chord. Keep |
+| 1 | Tap a chord to see how it's played | Tap any chord or a chord chip | A line under the song's header (5.22.1: "Tap a chord to see how to play it."), Show me | First song, first minute. The shape shows in a card above Play (4.50.0) |
+| 2 | Press Play | The Play button | A line under the song's header (5.22.1: "Press Play when you are ready.") | Right after the chord. Keep |
 | 3 | The title opens About this song (cover, preview, key, recording) | Tap the cover or "about this song" | None | Big value (key dial, recording, With the band) and it doesn't look like a button. First time a song has a cover |
 | 4 | Tap a line to start from it | Tap a line while paused | Tip, Show me (plain sheet only) | After the first pause |
 | 5 | Tap the title bar to go back to the top | Tap the title bar | Listed | Low value; leave it listed |
@@ -249,6 +249,7 @@ Achievement callouts (4.44.0) teach themselves: they appear when something is ea
 | 1 | Paste or type, chords turn copper | The pad | Tip | Keep |
 | 2 | Tap a chord to change it, a word adds one on it (after any already there), + before and after the words (4.64.0, 4.65.3); Chords adds a row of chords alone | Tap a chip, a +, a word, Chords | Listed (Tips & gestures) | First edit of an existing song; this is the main way to fix a chart |
 | 2c | Drag a chord left or right over the words to put it on a different letter | Drag a chord chip in Edit; during a song, Tools, Play, Adjust chords (off until you turn it on), then drag the chord or its glass bar | Listed | Hidden drag; listed so it can be found |
+| 2d | Move a chord to the next or previous word without dragging (5.22.3) | Tap a chord chip in Edit: Move left, Move right in its sheet | Visible in the sheet | No tip |
 | 2b | Line up from the chord sites (4.65.0, AI key): any song, even one you edited, with Undo | Edit's button above the sheet | On screen | Visible; no tip needed |
 | 3 | Tap tempo | Tap along | Tip, Show me | Keep |
 | 4 | Sing it (4.74.0): tap and sing a whole take, split into lines at your breaths; hold to sing one line | Tap or hold the pad | Listed (and Louie's steps on the screen say it) | The screen's own steps cover it |
