@@ -148,6 +148,8 @@ function dialSVG() {
     s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${c ? "var(--muted)" : "var(--good)"}" stroke-width="${c ? (big ? 1.6 : 1) : 3}" stroke-opacity="${c ? 0.6 : 0.9}"/>`;
     if (big && c) { const [tx, ty] = pol(a, R + 14); s += `<text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--muted)">${c > 0 ? "+" : ""}${c}</text>`; }
   }
+  /* 5.22.3: the cue words sit on the dial itself: flat at the left end, in tune at the top, sharp at the right end */
+  s += `<text x="6" y="196" text-anchor="start" font-size="11" font-weight="600" fill="var(--muted)">Flat, tune up</text><text x="${cx}" y="${cy - R - 12}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--muted)">In tune</text><text x="294" y="196" text-anchor="end" font-size="11" font-weight="600" fill="var(--muted)">Sharp, tune down</text>`;
   return s + `<g id="tn-needle" class="idle"><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - R + 2}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7"/></g></svg>`;
 }
 
@@ -189,7 +191,7 @@ export function openTuner(tuning = "standard", onClose, opts = {}) {
       </div>
       </div>
       <div class="tn-read">
-        <div class="tn-note"><b id="tn-n">Listening</b><sub id="tn-o"></sub></div>
+        <div class="tn-note"><b id="tn-n"></b><sub id="tn-o"></sub></div>
         <div class="tn-sayrow"><i class="tn-lamp" id="tn-lamp" aria-hidden="true"></i><span class="tn-say" id="tn-say" role="status">Starting the microphone…</span></div>
         <div class="tn-c" id="tn-c"></div>
       </div>
@@ -280,7 +282,9 @@ export function openTuner(tuning = "standard", onClose, opts = {}) {
   t.say = say;
   const fail = e => {
     const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-    say(denied ? "Louie can't hear your guitar: the microphone is off for it. To turn it on, open your iPhone's Settings, then Apps > Safari > Microphone, and choose Ask. Then open the tuner again. Meanwhile, tap a key to hear its note."
+    /* 5.22.3: the heading says what's wrong, never "Listening", and the steps are one short line */
+    const n = $("tn-n"); if (n) { n.textContent = denied ? "Microphone off" : "No microphone"; layer.querySelector(".tn-note")?.classList.add("off"); }
+    say(denied ? "Turn it on in your iPhone's Settings: Apps, Safari, Microphone, then Ask. Then open the tuner again. Tap a key to hear its note."
       : "The microphone isn't available here. Tap a key to hear its note.", "warn");
   };
   if (!navigator.mediaDevices?.getUserMedia) return fail();

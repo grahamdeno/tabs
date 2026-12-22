@@ -246,7 +246,9 @@ function renderViewer(id) {
     if (!st) return;
     const wk = playsThisWeek(song);
     st.className = "stat " + (song.status || "none");
-    st.innerHTML = (STATUS[song.status] || "Learning") + (wk ? `<span class="pl">· ${wk}× this week</span>` : "");
+    const label = STATUS[song.status] || "Mark as learning"; /* 5.22.3: an unmarked song never reads as Learning */
+    st.setAttribute("aria-label", `${label}, learning status`);
+    st.innerHTML = label + (wk ? `<span class="pl">· ${wk}× this week</span>` : "");
   };
   paintStat();
   $("tunechip")?.addEventListener("click", () => openTuner(songTuning(song)));

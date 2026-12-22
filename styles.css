@@ -6367,6 +6367,8 @@ body:has(.pastecard) :is(#tabs, .cmd.float) { visibility: hidden; } /* the knob 
 /* Header: one Learning pill, Key and Capo chips, 44 pt back and favorite */
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer .sh-btn { width: 44px; height: 44px; }
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer > .metarow .stat { min-height: 44px; height: 44px; padding: 0 14px; }
+/* 5.22.3: a song you have not marked: a dashed pill that says Mark as learning */
+:root:is([data-look="neon"], [data-look="festival"]) .app.viewer > .metarow .stat.none { border-style: dashed; }
 :root:is([data-look="neon"], [data-look="festival"]) .cmd-add { width: 44px; height: 44px; }
 :root:is([data-look="neon"], [data-look="festival"]) .sh-chip { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rr-hairline); background: var(--rr-card); color: var(--rr-text); font: 600 var(--type-footnote, 13px) var(--sans); }
 :root:is([data-look="neon"], [data-look="festival"]) .song-hint { margin: 8px 0 0; font: 500 var(--type-footnote, 13px) / 1.35 var(--sans); color: var(--rr-text-2); }
@@ -6379,6 +6381,11 @@ html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .p
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 :root:is([data-look="neon"], [data-look="festival"]) .player.rr-amp .gg-knob i { display: grid; place-items: center; color: #EADBC0; }
+/* 5.22.3: the Light bar is cream, so its words and the speed dial take the espresso ink (the knobs stay dark with cream marks) */
+:root[data-look="festival"] .app.viewer .pw .player.rr-amp small,
+:root[data-look="festival"] .app.viewer .pw .player.rr-amp .gg-speed svg { color: #3A2A1A; }
+:root[data-look="festival"] .app.viewer .pw .player.rr-amp .gg-speed.sp-off small,
+:root[data-look="festival"] .app.viewer .pw .player.rr-amp .gg-speed.sp-off svg { color: #065F5B; filter: none; }
 :root:is([data-look="neon"], [data-look="festival"]) .player.rr-amp .gg-knob i svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 :root:is([data-look="neon"], [data-look="festival"]) .app.viewer .dock-fade {
   height: calc(128px + var(--safe-b));
@@ -6395,10 +6402,13 @@ html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .p
   box-shadow: 0 0 0 3px var(--rr-chord), 0 0 24px color-mix(in srgb, var(--rr-chord) 45%, transparent);
 }
 :root:is([data-look="neon"], [data-look="festival"]) .gg-next {
-  position: fixed; top: calc(72px + var(--safe-t)); right: 12px; z-index: var(--z-sticky);
-  padding: 6px 10px; border-radius: 999px; background: var(--rr-card); color: var(--rr-chord);
-  font: 700 var(--type-footnote, 13px) var(--sans); border: 1px solid var(--rr-hairline);
+  position: fixed; z-index: var(--z-sticky); pointer-events: none; line-height: 18px;
+  font: 700 var(--type-footnote, 13px) var(--sans); color: var(--rr-chord);
 }
+:root:is([data-look="neon"], [data-look="festival"]) .gg-next small { margin-right: 6px; font: 600 11px var(--sans); letter-spacing: .04em; color: var(--rr-text-2); }
+/* over an album cover the page is dark in both looks, so the cue is white */
+body.covered .gg-next, :root:is([data-look="neon"], [data-look="festival"]) body.covered .gg-next { color: #fff; }
+body.covered .gg-next small, :root:is([data-look="neon"], [data-look="festival"]) body.covered .gg-next small { color: rgba(255, 255, 255, .85); }
 
 /* Gigs heading clear of Louie; Merch badge under the title; 44 pt tabs */
 :root:is([data-look="neon"], [data-look="festival"]) .tq-ht { padding-right: 96px; }
@@ -6419,16 +6429,18 @@ html:root:is([data-look="neon"], [data-look="festival"]) body .app.viewer .pw .p
 :root:is([data-look="neon"], [data-look="festival"]) .tn-note { grid-row: auto; min-width: 0; min-height: 0; max-width: 100%; }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-note b { font-size: 96px; }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-note:not(.live):not(.done) b { color: var(--rr-text-2); font-size: 40px; }
+.tuner2.chrom .tn-cues, :root:is([data-look="neon"], [data-look="festival"]) .tuner2.chrom .tn-cues { display: none; } /* 5.22.3: in Chromatic the cue words are on the dial */
+.tn-note.off b, :root:is([data-look="neon"], [data-look="festival"]) .tn-note.off:not(.live):not(.done) b { font-size: 30px; }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-cues { display: flex; justify-content: space-between; width: min(100%, 280px); margin: 6px auto 0; font: 600 var(--type-caption, 12px) var(--sans); color: var(--rr-text-2); }
 :root:is([data-look="neon"], [data-look="festival"]) .tn-key { cursor: pointer; }
 
 /* Tab knobs: a quiet engraved mark so the five tabs read at a glance */
 :root:is([data-look="neon"], [data-look="festival"]) #tabs .tb-knob .tb-ic {
-  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: rgba(246, 238, 224, .55);
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: rgba(246, 238, 224, .8);
 }
 :root:is([data-look="neon"], [data-look="festival"]) #tabs a[aria-current="page"] .tb-ic { color: #082422; }
 :root:is([data-look="neon"], [data-look="festival"]) #tabs .tb-ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
-:root[data-look="festival"] #tabs .tb-knob .tb-ic { color: rgba(40, 30, 20, .55); }
+/* 5.22.3: the knobs are dark in both looks, so the marks are light in both */
 
 /* Editor: teal chords, sticky insert bar, no star row on a blank song */
 :root:is([data-look="neon"], [data-look="festival"]) .ce-ch { color: var(--rr-chord); font-weight: 700; }
@@ -6512,3 +6524,42 @@ body.cedit .ce-add,
 :root[data-look] body.cedit .ce-add,
 :root:is([data-look="neon"], [data-look="festival"]) body.cedit .ce-add { height: 44px; min-height: 44px; padding: 0 12px; font-size: 14px; box-shadow: none; }
 body.cedit .ce-w .ce-t { font-size: inherit; }
+
+/* 5.22.3: the guitar builder's styles, put back. 5.20.0 removed them by mistake with Your band's, which shared the bd- prefix. */
+.bd-x { flex: none; width: 44px; height: 44px; border: 2px solid var(--rim); border-radius: 14px; background: transparent; color: var(--fg); font: 700 24px/1 var(--sans); }
+.bd-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bd-top h2 { margin: 0; font: 700 20px var(--display); }
+.bd-case { display: grid; place-items: center; height: 220px; overflow: hidden; padding: 8px; border: 2px solid var(--rim); border-radius: 18px; background: color-mix(in srgb, var(--card) 92%, #000); }
+.bd-case img { height: 202px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+.bd-one { margin: 0; text-align: center; font: 700 15px var(--display); }
+.bd-legs, .bd-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.bd-leg, .bd-tab { flex: none; min-height: 44px; padding: 8px 14px; border: 2px solid var(--rim); border-radius: 22px; background: transparent; color: var(--fg); font: 700 14px var(--sans); white-space: nowrap; }
+.bd-leg.on, .bd-tab.on { border-color: var(--strings); background: var(--tabs-on); }
+.bd-sws, .bd-seg, .bd-dots { display: flex; flex-wrap: wrap; gap: 10px; }
+.bd-sw { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 64px; min-height: 44px; padding: 4px; border: 2px solid transparent; border-radius: 14px; background: transparent; color: var(--fg); font: 700 12px var(--sans); text-align: center; }
+.bd-sw small { font: 700 12px var(--sans); line-height: 1.2; overflow-wrap: anywhere; }
+.bd-sw small b { display: block; color: var(--fg-2); }
+.bd-chip { display: block; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--rim); }
+.bd-sw.on { border-color: var(--strings); }
+.bd-sw.locked .bd-chip { filter: grayscale(.8) brightness(.55); }
+.bd-sw.locked { color: var(--muted); }
+.bd-lk { position: absolute; top: 4px; left: 50%; width: 44px; height: 44px; transform: translateX(-50%); display: grid; place-items: center; color: #fff; }
+.bd-lk svg { width: 20px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+.bd-sw.wide { min-width: 96px; min-height: 44px; padding: 8px 12px; border-color: var(--rim); border-radius: 22px; align-content: center; grid-auto-flow: column; gap: 6px; }
+.bd-sw.wide.on { border-color: var(--strings); background: var(--tabs-on); }
+.bd-sw.wide .bd-lk { position: static; transform: none; width: 18px; height: 18px; }
+.bd-sw.wide .bd-lk svg { width: 16px; height: 16px; }
+.bd-note, .bd-tips, .bd-short { margin: 0; font: 600 13px var(--sans); color: var(--muted); }
+.bd-long { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 4px; font: 700 15px var(--sans); }
+.bd-long input { position: absolute; right: 0; top: 50%; width: 52px; height: 44px; margin: 0; transform: translateY(-50%); opacity: 0; }
+.bd-knob { flex: none; position: relative; width: 52px; height: 30px; border-radius: 15px; border: 2px solid var(--rim); background: transparent; }
+.bd-knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); }
+.bd-long input:checked + .bd-knob { border-color: var(--strings); background: var(--tabs-on); }
+.bd-long input:checked + .bd-knob::after { left: 25px; background: var(--strings); }
+.bd-long input:focus-visible + .bd-knob, .bd-sw:focus-visible, .bd-tab:focus-visible, .bd-leg:focus-visible { outline: 3px solid var(--strings); outline-offset: 2px; }
+.bd-acts { display: grid; gap: 6px; justify-items: stretch; }
+.bd-acts .btn { min-height: 48px; }
+.bd-short { text-align: center; }
+:root:is([data-look="neon"], [data-look="festival"]) .bd-sw.on, :root:is([data-look="neon"], [data-look="festival"]) .bd-leg.on, :root:is([data-look="neon"], [data-look="festival"]) .bd-tab.on { border-color: var(--rr-amber-text); }
+:root:is([data-look="neon"], [data-look="festival"]) :is(.bd-note, .bd-tips, .bd-short, .mc-build-t small) { color: var(--rr-text-2); }
+@media (prefers-reduced-motion: no-preference) { .bd-knob::after { transition: left .15s; } }
