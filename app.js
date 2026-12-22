@@ -603,9 +603,29 @@ function layoutDiagrams(sheet, isChords) {
     el, name: el.dataset.ch, y: tlChordEl(el).getBoundingClientRect().top - top
   })) : [];
   diag.blocks = [...sheet.children].map(el => ({ el, y: el.getBoundingClientRect().top - top }));
+  watchSheet(sheet);
   diag.focus = ["always", "playing", "off"].includes(data.settings.focus) ? data.settings.focus : "always";
   diag.block = null;
   updateDiagrams();
+}
+/* 5.22.4: the line positions are measured once, when the sheet is drawn. When the sheet changes height afterwards
+   (a gig's layout, a late font, the glass bars settling), the stored positions went stale and the line you're on
+   stayed behind, up under the top of the screen. Measure again whenever the sheet's height changes. */
+let sheetRO = null;
+function watchSheet(sheet) {
+  sheetRO?.disconnect();
+  if (!window.ResizeObserver) return;
+  let h = sheet.offsetHeight;
+  sheetRO = new window.ResizeObserver(() => {
+    if (!sheet.isConnected) { sheetRO?.disconnect(); return; }
+    if (sheet.offsetHeight === h) return;
+    h = sheet.offsetHeight;
+    const top = sheet.getBoundingClientRect().top;
+    for (const b of diag.blocks) b.y = b.el.getBoundingClientRect().top - top;
+    for (const c of diag.seq) c.y = tlChordEl(c.el).getBoundingClientRect().top - top;
+    updateDiagrams();
+  });
+  sheetRO.observe(sheet);
 }
 
 /* Chord timing (3.22.0): each chord on a timed line gets the time of the word it sits on (the line's
