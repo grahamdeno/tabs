@@ -6478,6 +6478,21 @@ body.nudge-on .sheet .tls.nudge-lift { z-index: 6; }
 :root[data-look="festival"] body.staged .sheet .tls.on::after {
   background: color-mix(in srgb, #065F5B 22%, transparent);
 }
+/* 5.22.4: over an album cover the page is dark in Light too, so the bars take the Dark glass and the Dark sweep */
+:root[data-look="festival"] body.covered.tl-lines .sheet .tls {
+  border-color: #38342F; background: rgba(26, 25, 24, .78); color: #20E0D0;
+  box-shadow: inset 2px 0 0 rgba(246, 238, 224, .92);
+}
+:root[data-look="festival"] body.covered.tl-lines .sheet .tl-bt { background: rgba(246, 238, 224, .2); }
+:root[data-look="festival"] body.covered.staged .sheet .tls.on { box-shadow: inset 3px 0 0 #20E0D0, 0 0 12px rgba(32, 224, 208, .45); }
+:root[data-look="festival"] body.covered.staged .sheet .tls.on::after { background: color-mix(in srgb, #20E0D0 32%, transparent); }
+/* 5.22.4: the gig's song name and fans over an album cover are white in both looks */
+:root:is([data-look="neon"], [data-look="festival"]) body.covered .gg-head b { color: #fff; }
+:root:is([data-look="neon"], [data-look="festival"]) body.covered .gg-head small { color: rgba(255, 255, 255, .8); }
+/* 5.22.4: the chord card over an album cover: the Dark card in both looks, so its chord name and diagram read */
+:root[data-look="festival"] body.covered .gg-shape { background: #1F1D1B; border-color: #38342F; color: #F6EEE0; }
+:root[data-look="festival"] body.covered .gg-shape small { color: #20E0D0; }
+:root[data-look="festival"] body.covered .gg-shape b { color: #F6EEE0; }
 :root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls.on b,
 :root:is([data-look="neon"], [data-look="festival"]) body.staged .sheet .tls b { position: relative; z-index: 1; }
 
