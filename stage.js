@@ -61,10 +61,20 @@ export function where(song) {
   let idx = -1, next = -1, from = -1, chordT = 0;
   const seq = diag.seq || [];
   if (seq.length) {
-    const clock = usesMusic(song) ? musicClock(song) : null, ct = clock !== null ? chordTimes(song) : null;
+    const clock = usesMusic(song) ? musicClock(song) : null;
+    let ct = clock !== null ? chordTimes(song) : null;
     idx = 0;
+    /* where the page says you are: the chord the reading line has reached */
+    const ys = chordYs(); let byPage = 0;
+    for (let i = 0; i < seq.length; i++) if (top + ys[i] <= line) byPage = i;
     if (ct) { for (let i = 0; i < ct.length; i++) if (ct[i] != null && ct[i] <= clock) idx = i; }
-    else { const ys = chordYs(); for (let i = 0; i < seq.length; i++) if (top + ys[i] <= line) idx = i; }
+    else idx = byPage;
+    /* 5.22.5: with a recording the page follows the lyric times and your own sync points, while the chord clock
+       follows the lyric times alone, and lines the lyrics didn't match are guessed. When the two land on
+       different lines, the page wins: the lit chord is on the line at the reading line, never a line above it
+       up under the top of the screen or a line below it. On the same line, the recording's timing stays. */
+    const rowOf = i => seq[i]?.el?.closest(".pr, .crow, .ly");
+    if (ct && rowOf(idx) !== rowOf(byPage)) { idx = byPage; ct = null; }
     for (let i = idx + 1; i < seq.length; i++) if (seq[i].name !== seq[idx].name) { next = i; break; }
     /* a chord played again in a row shows once, so the one you're on starts where its run began */
     from = idx; while (from > 0 && seq[from - 1].name === seq[from].name) from--;
